@@ -27,15 +27,15 @@ The barrel is the only import; everything under `src/` is private. `BatteryState
 
 | Requirement | Value |
 |:------------|:------|
-| Dart | `>=3.6.0` |
-| Flutter | `>=3.27.0` |
-| Dependencies | `battery_plus` and `flutter_inactive_timer`, pulled in automatically; `WindowFullscreen` uses the Flutter SDK only |
+| Dart | `>=3.13.0` (the floor of `magic`) |
+| Flutter | `>=3.47.0` (the floor of `magic`) |
+| Dependencies | `battery_plus`, `flutter_inactive_timer` and `magic` (the tvOS check), pulled in automatically; `WindowFullscreen` uses the Flutter SDK only |
 | Flutter binding | Outside native macOS and Windows, `DevicePower.start()` attaches a lifecycle observer, so call it from the main isolate once Flutter's binding exists |
 
 <a name="what-you-do-not-need"></a>
 ## What You Do Not Need
 
-- No service provider, config file, facade or CLI command, and no dependency on `magic`. Construct the classes where you need them: a controller, a provider's `boot()` or a background job.
+- No service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`, so nothing of the framework needs installing or bootstrapping. Construct the classes where you need them: a controller, a provider's `boot()` or a background job.
 - No `plugin:install` step.
 - No Runner edit. The package's macOS plugin registers the `magic_device/window` channel itself, so the host's `MainFlutterWindow.swift` stays Flutter's stock one.
 - No `MainActivity` edit. The package's Android plugin registers the `magic_device/television` channel itself.
@@ -67,6 +67,7 @@ On a laptop on battery this prints `on mains: false`. `fullscreen available` is 
 |:-------|:-------|
 | `DevicePower.charging` | `battery_plus`. A platform with no implementation answers `false`, and a web browser without `navigator.getBattery` reports `unknown`, which also reads as `false`. |
 | `DevicePower.charging` on an Android TV | `true` without reading the battery: the package's Android plugin asks `UiModeManager` and the answer is reused once it settles. |
+| `DevicePower.charging` on tvOS | `true` without reading the battery or opening a channel: `MagicPlatform.isTvOS` is asked before the platform, because tvOS reports itself as iOS. |
 | `DevicePower.idle` on native macOS and Windows | The system-wide last-input clock. |
 | `DevicePower.idle` everywhere else, web included | The app lifecycle: idle whenever the app is not in front. |
 | `WindowFullscreen` | macOS only. `available` is `false` elsewhere and `toggle()` sends nothing. |
