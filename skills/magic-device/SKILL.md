@@ -7,9 +7,9 @@ when_to_use: "Use when code imports package:magic_device or needs DevicePower, W
 
 # magic_device
 
-Two classes answer three device questions. `DevicePower` says whether the device is on mains power and whether the viewer is away, so a heavy background job knows when it is safe to run. `WindowFullscreen` says whether the macOS window is fullscreen and flips it. There is no service provider, config file, facade or CLI command, and the package does not depend on `magic`: construct the classes where you need them (a controller, a provider's `boot()`, a background job).
+Two classes answer three device questions. `DevicePower` says whether the device is on mains power and whether the viewer is away, so a heavy background job knows when it is safe to run. `WindowFullscreen` says whether the macOS window is fullscreen and flips it. There is no service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`: construct the classes where you need them (a controller, a provider's `boot()`, a background job).
 
-This skill covers `magic_device` only. The Magic framework itself is the `magic-framework` skill; this package needs none of it.
+This skill covers `magic_device` only. The Magic framework itself is the `magic-framework` skill; this package needs none of it beyond that one platform check.
 
 ## Install
 
