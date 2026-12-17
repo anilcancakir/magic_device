@@ -2,12 +2,12 @@
 name: magic-device
 description: "Gate background work on mains power and viewer idle, and drive macOS window fullscreen, with the magic_device package."
 version: 1.2.0
-when_to_use: "Use when code imports package:magic_device or needs DevicePower, WindowFullscreen, a charging or away check, or a macOS fullscreen toggle."
+when_to_use: "Use when code imports package:magic_device or needs DevicePower, WindowFullscreen, isTelevision, a charging or away check, a television (Android TV or Apple TV) check, or a macOS fullscreen toggle."
 ---
 
 # magic_device
 
-Two classes answer three device questions. `DevicePower` says whether the device is on mains power and whether the viewer is away, so a heavy background job knows when it is safe to run. `WindowFullscreen` says whether the macOS window is fullscreen and flips it. There is no service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`: construct the classes where you need them (a controller, a provider's `boot()`, a background job).
+Two classes and one function answer four device questions. `DevicePower` says whether the device is on mains power and whether the viewer is away, so a heavy background job knows when it is safe to run. `isTelevision()` says whether the device is an Android TV or an Apple TV. `WindowFullscreen` says whether the macOS window is fullscreen and flips it. There is no service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`: construct the classes where you need them (a controller, a provider's `boot()`, a background job).
 
 This skill covers `magic_device` only. The Magic framework itself is the `magic-framework` skill; this package needs none of it beyond that one platform check.
 
@@ -30,7 +30,7 @@ import 'package:magic_device/magic_device.dart';
 1. Call `start()` before you read `idle`. Nothing is collected until then, `idle` stays false, and `stop()` resets it to false so a stopped instance claims no stale signal. Outside native macOS and Windows `start()` attaches a lifecycle observer, so call it from the main isolate once Flutter's binding exists, not from a background isolate.
 2. `charging` is a `Future<bool>` that asks the platform on every read; `idle` is a cached `bool`. Await the first, never await or cache the second.
 3. Let one component own `start()` and `stop()`. `DevicePower.instance` is shared and `stop()` has no reference count, so one consumer stopping it closes every other consumer's idle gate.
-4. `DevicePower.instance` answers for an Android TV with no setup: on Android the default `television` reader asks the package's Android plugin (`UiModeManager`, channel `magic_device/television`) and reuses a settled answer, tvOS answers true without asking, and every other platform answers false without asking. Do not carry a host-side TV detector; pass `television:` only for another signal or to fix the answer in a test. Under `flutter_test` (Android by default) a plain `test()` reads false, and a `testWidgets` body hangs on the channel unless it passes `television:` or a non-Android `platform:` (`platform: TargetPlatform.android` alone still asks it).
+4. `DevicePower.instance` answers for an Android TV with no setup: on Android the default `television` reader asks the package's Android plugin (`UiModeManager`, channel `magic_device/television`) and reuses a settled answer, tvOS answers true without asking, and every other platform answers false without asking. That default is the public top-level `isTelevision({platform})`; call it for a television check outside `DevicePower`. Do not carry a host-side TV detector or channel; pass `television:` only for another signal or to fix the answer in a test. Under `flutter_test` (Android by default) a plain `test()` reads false, and a `testWidgets` body hangs on the channel unless it passes `television:` or a non-Android `platform:` (`platform: TargetPlatform.android` alone still asks it).
 5. To fake or replace the battery read, pass `batteryState:` instead of calling `Battery()` yourself; `DevicePower` already holds it.
 6. `BatteryState.unknown` is not mains: it is what a batteryless Android reports. Do not widen the rule; a television answers through `television`. `full`, `charging` and `connectedNotCharging` count (a batteryless Mac reports the last). A platform with no `battery_plus` implementation answers false.
 7. State what `idle` means per platform. On native macOS and Windows it is the system-wide last-input clock, read at `start()` and then every `DevicePower.pollInterval` (30 seconds) against `DevicePower.idleThreshold` (2 minutes). Everywhere else, web included, it means the app is not in front (any state but `resumed`, so `inactive` counts), immediately and with no threshold, never "no touches for two minutes".
@@ -121,6 +121,8 @@ void main() {
   });
 }
 ```
+
+A host that calls `isTelevision()` itself meets the same Android channel, and `flutter_test` runs as Android by default, so a `testWidgets` body that calls it bare hangs. Pass `platform:` or set `debugDefaultTargetPlatformOverride` to a non-Android platform for `false` without asking, or set `MagicPlatform.debugTvOSOverride = true` for `true` (back to `null` in `tearDown`); a `testWidgets` body must use one of them. A plain `test()` that reads the Android answer with no handler settles `false` for the isolate and nothing public resets it, so keep a test that needs the Android branch in its own file.
 
 For the lifecycle path (any platform but native macOS and Windows), call `TestWidgetsFlutterBinding.ensureInitialized()` and then `binding.handleAppLifecycleStateChanged(AppLifecycleState.paused)`.
 

@@ -1,8 +1,9 @@
 # Testing
 
-Test code that depends on `DevicePower` and `WindowFullscreen` without a device, a plugin or a mocking library.
+Test code that depends on `DevicePower`, `isTelevision()` and `WindowFullscreen` without a device, a plugin or a mocking library.
 
 - [DevicePower](#devicepower)
+- [isTelevision](#istelevision)
 - [Lifecycle](#lifecycle)
 - [WindowFullscreen](#windowfullscreen)
 - [Related Documentation](#related-documentation)
@@ -39,6 +40,31 @@ void main() {
 `BatteryState` comes from `package:magic_device/magic_device.dart`, so the test does not need `battery_plus` as a direct dependency.
 
 `flutter_test` runs as Android by default, and on Android the default `television` reader asks the `magic_device/television` channel. In a plain `test()`, with no binding or with a binding and no handler, nothing answers it and it reads `false`. In a `testWidgets` body the platform reply never arrives (the `FakeAsync` zone swallows it) and `charging` would wait for ever, so pass `television:` with the answer the test needs, or a non-Android `platform:`; `platform: TargetPlatform.android` alone still asks the channel. A settled answer is reused by later tests in the same isolate, even after a mock handler is removed, so a test that needs its own answer passes `television:`.
+
+<a name="istelevision"></a>
+## isTelevision
+
+A host that calls `isTelevision()` itself meets the same Android channel: `flutter_test` runs as Android by default, so a `testWidgets` body that calls it bare waits for ever on a reply the `FakeAsync` zone swallows. Every test that reaches it picks one of these seams:
+
+| Seam | `isTelevision()` answers |
+|:-----|:-------------------------|
+| `platform: TargetPlatform.iOS` (any non-Android platform) | `false`, without asking the channel |
+| `debugDefaultTargetPlatformOverride = TargetPlatform.iOS` (any non-Android platform) | `false`, without asking the channel |
+| `MagicPlatform.debugTvOSOverride = true` | `true`, without asking the channel |
+
+```dart
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic_device/magic_device.dart';
+
+void main() {
+  testWidgets('a phone is not a television', (WidgetTester tester) async {
+    expect(await isTelevision(platform: TargetPlatform.iOS), isFalse);
+  });
+}
+```
+
+An earlier plain `test()` that reads the Android answer with no handler settles `false` for the isolate, and nothing public resets it, so a test that needs the Android branch to answer `true` belongs in its own test file. Set `MagicPlatform.debugTvOSOverride` back to `null` in `tearDown`. `debugDefaultTargetPlatformOverride` is cleared at the end of a `testWidgets` body, as under [WindowFullscreen](#windowfullscreen).
 
 <a name="lifecycle"></a>
 ## Lifecycle

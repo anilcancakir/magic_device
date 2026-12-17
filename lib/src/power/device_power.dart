@@ -4,9 +4,8 @@ import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:magic/magic.dart' show MagicPlatform;
-import 'package:magic_device/src/power/android_television.dart';
 import 'package:magic_device/src/power/os_idle.dart';
+import 'package:magic_device/src/television.dart';
 
 /// The two hardware signals a background job gates on: whether the device
 /// draws from the mains, and whether the viewer has been away long enough that
@@ -39,13 +38,13 @@ final class DevicePower with WidgetsBindingObserver {
   static const Duration pollInterval = Duration(seconds: 30);
 
   /// Every reader is injectable. [television] answers whether the device is a
-  /// television, which has no battery to read. On Android the default asks the
-  /// package's Android plugin and reuses a settled answer; on tvOS it is true
-  /// without asking; everywhere else it is false without asking. A host passes
-  /// its own to use another signal. A widget test passes `television:` (or a
-  /// non-Android [platform]): under `FakeAsync` the plugin's reply never
-  /// arrives, and `platform: TargetPlatform.android` alone still uses the
-  /// plugin.
+  /// television, which has no battery to read. The default is [isTelevision]
+  /// for [platform]: on Android it asks the package's Android plugin and reuses
+  /// a settled answer; on tvOS it is true without asking; everywhere else it is
+  /// false without asking. A host passes its own to use another signal. A widget
+  /// test passes `television:` (or a non-Android [platform]): under `FakeAsync`
+  /// the plugin's reply never arrives, and `platform: TargetPlatform.android`
+  /// alone still uses the plugin.
   DevicePower({
     Future<BatteryState> Function()? batteryState,
     Future<int> Function()? idleDuration,
@@ -55,7 +54,8 @@ final class DevicePower with WidgetsBindingObserver {
        _readIdleDuration = idleDuration ?? osIdleMilliseconds,
        _platform = platform ?? defaultTargetPlatform,
        _isTelevision =
-           television ?? _televisionOf(platform ?? defaultTargetPlatform);
+           television ??
+           (() => isTelevision(platform: platform ?? defaultTargetPlatform));
 
   /// The `Battery()` the default `batteryState` reader asks: battery_plus makes
   /// it a singleton, so this is the process's one instance.
@@ -169,20 +169,4 @@ final class DevicePower with WidgetsBindingObserver {
           _platform == TargetPlatform.windows);
 
   static Future<BatteryState> _batteryStateOf() => _battery.batteryState;
-
-  /// The default television reader for [platform]. An Apple TV is always one
-  /// and reports itself as iOS, so it is told apart before the platform is
-  /// read. The web never opens the channel, even in a browser on an Android
-  /// device: no plugin answers there.
-  static FutureOr<bool> Function() _televisionOf(TargetPlatform platform) {
-    if (MagicPlatform.isTvOS) return _alwaysTelevision;
-
-    return !kIsWeb && platform == TargetPlatform.android
-        ? isAndroidTelevision
-        : _neverTelevision;
-  }
-
-  static bool _alwaysTelevision() => true;
-
-  static bool _neverTelevision() => false;
 }

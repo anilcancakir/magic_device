@@ -1,6 +1,6 @@
 # magic_device
 
-> Device signals for Flutter: whether the device is on mains power (`DevicePower.charging`), whether the viewer is away (`DevicePower.idle`) and whether the macOS window is fullscreen (`WindowFullscreen`). One import, no setup, no Runner edits.
+> Device signals for Flutter: whether the device is on mains power (`DevicePower.charging`), whether the viewer is away (`DevicePower.idle`), whether it is a television (`isTelevision()`) and whether the macOS window is fullscreen (`WindowFullscreen`). One import, no setup, no Runner edits.
 
 **Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Runtime deps: `battery_plus`, `flutter_inactive_timer`, `magic`. `WindowFullscreen` uses the Flutter SDK only. No mocking library, no state management library.
 
@@ -36,6 +36,7 @@ Nothing is collected until `start()`; `stop()` resets `idle` to false.
 ## API
 
 - `DevicePower`: `charging` (async, on mains power: `full`, `charging` and `connectedNotCharging` count; `discharging`, `unknown` and a platform without a battery implementation do not), `idle` (sync, cached after `start()`: on native macOS and Windows no input for `idleThreshold`, 2 minutes; everywhere else any app lifecycle state but `resumed`, immediately and with no threshold), `start()`, `stop()`. Constructor readers for tests: `batteryState`, `idleDuration`, `platform`, `television`.
+- `isTelevision({platform})`: top-level `Future<bool>`, true on tvOS, the Android plugin's `UiModeManager` answer on Android, false elsewhere; it is `DevicePower`'s default `television` reader.
 - `WindowFullscreen`: `available` (true on macOS only), `active` (as the window last confirmed), `target` (moves on AppKit's will-notification), `transitioning`, `toggle()`, `pressTimeout` (1 second), `resetInstance()` for tests. It is a `ChangeNotifier`: add and remove a listener, never dispose the shared instance.
 - `BatteryState`: re-exported from `battery_plus` so a custom `batteryState` reader names the type without a direct dependency.
 
@@ -51,8 +52,10 @@ Nothing is collected until `start()`; `stop()` resets `idle` to false.
 - Use `DevicePower.instance`, or build one `DevicePower(...)` when you must inject a reader. Let one component own `start()` and `stop()`: `stop()` has no reference count and resets `idle` to false for every consumer.
 - To fake or replace the battery read, pass `batteryState:` instead of calling `Battery()` yourself.
 - On Android TV leave `television` at its default: it asks `UiModeManager`, and a batteryless TV, which reports `unknown`, then answers `charging` true. Pass `television:` only for another signal or to fix the answer in a test.
+- For a television check outside `DevicePower`, call `isTelevision()`; do not carry a host-side TV detector or channel.
 - Use `WindowFullscreen.instance` and gate every control on `available`. `toggle()` throws a `PlatformException` (`no_window`) when the Flutter view is not in a window.
 - In tests, inject the readers and call `WindowFullscreen.resetInstance()` in `tearDown`. The app lifecycle is the one read that cannot be injected; drive it through the test binding.
+- `isTelevision()` asks the Android channel under `flutter_test`'s default platform, and a `testWidgets` body waits on it for ever. Pass `platform:` or set `debugDefaultTargetPlatformOverride` to a non-Android platform for `false` without asking, set `MagicPlatform.debugTvOSOverride = true` for `true`; a `testWidgets` body must use one of them. A plain `test()` that reads the Android answer with no handler settles `false` for the isolate and nothing public resets it.
 
 ## Docs
 

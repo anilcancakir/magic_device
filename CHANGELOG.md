@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`isTelevision()` is public.** A top-level `Future<bool> isTelevision({TargetPlatform? platform})` answers true on tvOS, the Android plugin's `UiModeManager` answer on Android and false everywhere else, so a host no longer carries its own television channel. `DevicePower`'s default `television` reader is now this function, so there is one implementation; the answers per platform and the Android caching are unchanged. (`lib/src/television.dart`, `lib/src/power/device_power.dart`, `README.md`, `llms.txt`, `CLAUDE.md`, `doc/`, `skills/magic-device/SKILL.md`)
+
 ## [1.2.0] - 2026-12-01
 
 ### Added
