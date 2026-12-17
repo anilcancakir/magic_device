@@ -28,6 +28,7 @@ lib/
     │   ├── os_idle.dart          # Conditional export: web arm, or the FFI arm when dart:ffi exists
     │   ├── os_idle_native.dart   # flutter_inactive_timer (macOS and Windows)
     │   └── os_idle_web.dart      # Throws: the web has no system-wide input clock
+    ├── television.dart       # isTelevision(): tvOS true, the Android channel on Android, false elsewhere; DevicePower's default `television`
     └── window/           # WindowFullscreen: macOS window fullscreen state and toggle
         └── window_fullscreen.dart  # One shared instance over the `magic_device/window` channel
 
@@ -82,7 +83,7 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 | Reaching into `battery_plus` to fake the battery read | Pass `batteryState:` to the constructor; `Battery()` is a singleton in battery_plus 7 and `DevicePower` holds it |
 | Importing `flutter_inactive_timer` from `device_power.dart` | Go through `os_idle.dart`, so `dart:ffi` never reaches the web compiler |
 | Treating `unknown` as mains | A batteryless Android TV reports `unknown`; `DevicePower` answers true for a television, which on Android it reads from the plugin's `UiModeManager` channel. Another signal goes in through `television:` |
-| Referencing an app type in the package | The `television` predicate is the seam; the default is the Android channel reader on Android, `() => true` on tvOS (`MagicPlatform.isTvOS`, checked before the platform) and `() => false` elsewhere |
+| Referencing an app type in the package | The `television` predicate is the seam; the default is the public `isTelevision(platform:)` in `television.dart`: the Android channel reader on Android, true on tvOS (`MagicPlatform.isTvOS`, checked before the platform) and false elsewhere. Do not fork that logic into `DevicePower` |
 | A second `WindowFullscreen` object | Use `WindowFullscreen.instance`: the channel takes one handler, and a second object would replace the first one's |
 | Editing the host's `MainFlutterWindow.swift` for fullscreen | Not needed: `MagicDevicePlugin` finds the window holding the Flutter view on each call |
 | Relative paths in `pubspec_overrides.yaml` | Use absolute ones; the file is never committed |
