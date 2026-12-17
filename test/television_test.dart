@@ -81,9 +81,10 @@ void main() {
 
   test('the platform defaults to the running one', () async {
     _answer(true, calls);
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    MagicPlatform.debugTvOSOverride = false;
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
 
-    expect(await isTelevision(), isTrue);
-    expect(calls, ['isTelevision']);
+    expect(await isTelevision(), isFalse);
+    expect(calls, isEmpty);
   });
 }

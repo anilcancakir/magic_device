@@ -86,7 +86,13 @@ A batteryless Android TV reports `unknown`, which would read as not charging for
 | tvOS | `true`, without opening a channel. flutter-tvos reports an Apple TV as iOS, so the check goes through `MagicPlatform.isTvOS` from `magic` before the platform is read. |
 | iOS, macOS, Linux, Windows, web | `false`, without opening a channel. |
 
-That default is the public `isTelevision()`, so a host that needs the same answer outside `DevicePower` (a layout that branches on a television, say) calls it instead of opening the channel itself: `final bool tv = await isTelevision();`. It shares the Android answer `DevicePower` settled.
+That default is the public `isTelevision()`, so a host that needs the same answer outside `DevicePower` (a layout that branches on a television, say) calls it instead of opening the channel itself. It shares the Android answer `DevicePower` settled. [Testing](../guides/testing.md) lists the seams a test needs.
+
+```dart
+import 'package:magic_device/magic_device.dart';
+
+Future<int> gridColumns() async => await isTelevision() ? 6 : 3;
+```
 
 `DevicePower.instance` uses that default, so it answers for an Android TV with no setup and no host code, provided the system reports the television UI mode (`UI_MODE_TYPE_TELEVISION`). A device that advertises the `leanback` feature but keeps another UI mode answers `false`, and `charging` falls back to the battery state, which a batteryless box reports as `unknown`: pass `television` for such a device. Pass `television` to use another signal, or to fix the answer in a test; an injected predicate replaces the default, and it may answer synchronously or with a `Future`.
 

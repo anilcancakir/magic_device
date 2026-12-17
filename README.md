@@ -30,7 +30,7 @@
 | Package | [`magic_device`](https://pub.dev/packages/magic_device) |
 | Install | `flutter pub add magic_device` |
 | Import | `package:magic_device/magic_device.dart` |
-| Entry points | `DevicePower` (mains power, viewer away), `WindowFullscreen` (macOS window state) |
+| Entry points | `DevicePower` (mains power, viewer away), `isTelevision()` (television check), `WindowFullscreen` (macOS window state) |
 | Platforms | `DevicePower` is Dart over `battery_plus`, plus a small Android plugin that tells it whether the device is a television; system-wide idle on native macOS and Windows only. `WindowFullscreen` is macOS only and reports `available == false` elsewhere. The pubspec declares Android, iOS, Linux, macOS and Windows; a web build runs the same Dart code, but web is not declared, so the pub.dev page carries no web tag. |
 | Requires | Dart >=3.13, Flutter >=3.47 (the floors of `magic`) |
 | Dependencies | `battery_plus`, `flutter_inactive_timer`, `magic` (the tvOS check); `WindowFullscreen` uses the Flutter SDK only |
@@ -115,6 +115,7 @@ Rules for an agent writing code against this package. Each one is a mistake the 
 | Use `DevicePower.instance`, or build one `DevicePower(...)` when you need to inject a reader; let one component own `start()` and `stop()` | `instance` is shared and `stop()` has no reference count: it resets `idle` to false for every consumer. To fake or replace the battery read, pass `batteryState:` instead of calling `Battery()` yourself. |
 | `await power.charging`, read `power.idle` synchronously | `charging` asks the platform; `idle` is cached after `start()`. |
 | Leave `television` at its default on Android TV; pass it only for another signal | The default asks `UiModeManager` and reuses a settled answer. A batteryless TV reports `unknown`, which would read as not charging forever. |
+| Call `isTelevision()` for a television check outside `DevicePower`; do not carry a host-side TV detector or channel | It is the one implementation behind `DevicePower`'s default, and a second `magic_device/television` reader would drift from it. In a `testWidgets` body pass `platform:` or set `MagicPlatform.debugTvOSOverride`, or it waits on the Android channel. |
 | Use `WindowFullscreen.instance`, add and remove a listener, never `dispose()` it, and gate the control on `available` | The channel takes one handler, and disposing the shared instance leaves every other reader on a disposed notifier. Non-macOS platforms send nothing. |
 | Call `WindowFullscreen.resetInstance()` in `tearDown`; inject the four `DevicePower` readers in tests | No mocking library is needed. |
 

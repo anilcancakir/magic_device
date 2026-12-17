@@ -2,12 +2,12 @@
 name: magic-device
 description: "Gate background work on mains power and viewer idle, and drive macOS window fullscreen, with the magic_device package."
 version: 1.2.0
-when_to_use: "Use when code imports package:magic_device or needs DevicePower, WindowFullscreen, a charging or away check, or a macOS fullscreen toggle."
+when_to_use: "Use when code imports package:magic_device or needs DevicePower, WindowFullscreen, isTelevision, a charging or away check, a television (Android TV or Apple TV) check, or a macOS fullscreen toggle."
 ---
 
 # magic_device
 
-Two classes answer three device questions. `DevicePower` says whether the device is on mains power and whether the viewer is away, so a heavy background job knows when it is safe to run. `WindowFullscreen` says whether the macOS window is fullscreen and flips it. There is no service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`: construct the classes where you need them (a controller, a provider's `boot()`, a background job).
+Two classes and one function answer four device questions. `DevicePower` says whether the device is on mains power and whether the viewer is away, so a heavy background job knows when it is safe to run. `isTelevision()` says whether the device is an Android TV or an Apple TV. `WindowFullscreen` says whether the macOS window is fullscreen and flips it. There is no service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`: construct the classes where you need them (a controller, a provider's `boot()`, a background job).
 
 This skill covers `magic_device` only. The Magic framework itself is the `magic-framework` skill; this package needs none of it beyond that one platform check.
 
@@ -121,6 +121,8 @@ void main() {
   });
 }
 ```
+
+A host that calls `isTelevision()` itself meets the same Android channel, and `flutter_test` runs as Android by default, so a `testWidgets` body that calls it bare hangs. Pass `platform:` or set `debugDefaultTargetPlatformOverride` to a non-Android platform for `false` without asking, or set `MagicPlatform.debugTvOSOverride = true` for `true` (back to `null` in `tearDown`); a `testWidgets` body must use one of them. A plain `test()` that reads the Android answer with no handler settles `false` for the isolate and nothing public resets it, so keep a test that needs the Android branch in its own file.
 
 For the lifecycle path (any platform but native macOS and Windows), call `TestWidgetsFlutterBinding.ensureInitialized()` and then `binding.handleAppLifecycleStateChanged(AppLifecycleState.paused)`.
 

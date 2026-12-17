@@ -2,7 +2,7 @@
 
 # Magic Device Plugin
 
-Device signals for Flutter apps and the Magic Framework: mains power and viewer-away (`DevicePower`, Dart plus a small Android plugin that reads the television mode) and the macOS window fullscreen state (`WindowFullscreen`, backed by this package's own macOS plugin, `MagicDevicePlugin`).
+Device signals for Flutter apps and the Magic Framework: mains power and viewer-away (`DevicePower`, Dart plus a small Android plugin that reads the television mode), the television check itself (`isTelevision()`, Android TV and Apple TV) and the macOS window fullscreen state (`WindowFullscreen`, backed by this package's own macOS plugin, `MagicDevicePlugin`).
 
 **Version:** 1.2.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0
 
