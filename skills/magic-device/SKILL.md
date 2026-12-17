@@ -1,7 +1,7 @@
 ---
 name: magic-device
 description: "Gate background work on mains power and viewer idle, and drive macOS window fullscreen, with the magic_device package."
-version: 1.2.0
+version: 1.3.0
 when_to_use: "Use when code imports package:magic_device or needs DevicePower, WindowFullscreen, isTelevision, a charging or away check, a television (Android TV or Apple TV) check, or a macOS fullscreen toggle."
 ---
 
