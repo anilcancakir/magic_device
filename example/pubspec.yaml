@@ -1,5 +1,5 @@
 name: magic_device_example
-description: Drives WindowFullscreen from a button and prints the window's notifications in order.
+description: Drives WindowFullscreen from a button, prints the window's notifications in order and opens a SecureScreen page.
 publish_to: 'none'
 
 environment:

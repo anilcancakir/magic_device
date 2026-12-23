@@ -3,6 +3,22 @@ import 'package:magic_device/magic_device.dart';
 
 void main() => runApp(const ExampleApp());
 
+/// A sign-in code that stays out of the app switcher on Android and iOS; on
+/// macOS it is an ordinary page.
+class SecurePage extends StatelessWidget {
+  const SecurePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SecureScreen(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('magic_device: SecureScreen')),
+        body: const Center(child: Text('Your code: 482 913')),
+      ),
+    );
+  }
+}
+
 /// One button that toggles the window's fullscreen, and a log of every change
 /// the window reports, so the will-notification can be seen landing before the
 /// did-notification whether the change came from the button or from the
@@ -78,6 +94,17 @@ class _ExampleAppState extends State<ExampleApp> {
               FilledButton(
                 onPressed: _fullscreen.available ? _toggle : null,
                 child: const Text('Toggle fullscreen'),
+              ),
+              const SizedBox(height: 16),
+              Builder(
+                builder: (BuildContext context) => OutlinedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext context) => const SecurePage(),
+                    ),
+                  ),
+                  child: const Text('Open a secure page'),
+                ),
               ),
               const SizedBox(height: 16),
               Expanded(
