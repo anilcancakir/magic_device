@@ -91,7 +91,7 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 | Referencing an app type in the package | The `television` predicate is the seam; the default is the public `isTelevision(platform:)` in `television.dart`: the Android channel reader on Android, true on tvOS (`MagicPlatform.isTvOS`, checked before the platform) and false elsewhere. Do not fork that logic into `DevicePower` |
 | A second `WindowFullscreen` object | Use `WindowFullscreen.instance`: the channel takes one handler, and a second object would replace the first one's |
 | Editing the host's `MainFlutterWindow.swift` for fullscreen | Not needed: `MagicDevicePlugin` finds the window holding the Flutter view on each call |
-| Delaying `setSecure(true)` | On is sent as the widget is built; only off waits, for the microtask that lets a handover inside one frame settle |
+| Delaying `setSecure(true)`, or sending `false` sooner | On is sent as the widget is built. Off goes out one frame after the first frame without the screen, since a post-frame callback or a microtask of that frame runs before it reaches the display |
 | Clearing `FLAG_SECURE` whenever Dart lets go | `SecureWindow` clears only a flag it added, so a host that secures its own window keeps it |
 | Blurring the window on iOS | The cover is the app's launch screen on an opaque backing; a blur can be read through |
 | Calling `UIStoryboard(name:)` on `UILaunchStoryboardName` unchecked | The key may name a xib, and UIKit raises on a missing storyboard; look the `storyboardc` up first |
@@ -108,6 +108,6 @@ The first publish (0.0.1) was a manual `flutter pub publish`, since tag-triggere
 ## CI
 
 - `ci.yml`: push/PR → `flutter pub get` → `flutter analyze --no-fatal-infos` → `dart format --set-exit-if-changed` → `flutter test --coverage` → codecov upload
-- `changelog.yml`: a PR that changes `lib/`, `macos/` or `android/` must also change `CHANGELOG.md`; Dependabot, `release:` PRs and the `skip-changelog` label are exempt
+- `changelog.yml`: a PR that changes `lib/`, `macos/`, `ios/` or `android/` must also change `CHANGELOG.md`; Dependabot, `release:` PRs and the `skip-changelog` label are exempt
 - `docs-link-check.yml`: every PR runs `python3 tool/check-docs.py` and an offline lychee pass; Mondays an external-link pass
-- `publish.yml`: tag on master → version stamps (tag, pubspec, podspec, skill) → analyze, format, test, dry-run, pana 160/160, changelog section → OIDC publish → GitHub Release
+- `publish.yml`: tag on master → version stamps (tag, pubspec, macOS and iOS podspecs, skill) → analyze, format, test, dry-run, pana 160/160, changelog section → OIDC publish → GitHub Release
