@@ -1,13 +1,13 @@
 ---
 name: magic-device
-description: "Gate background work on mains power and viewer idle, drive macOS window fullscreen, and keep a sensitive screen out of the app switcher, with the magic_device package."
+description: "Gate background work on mains power and viewer idle, name the device, drive macOS window fullscreen, and keep a sensitive screen out of the app switcher, with the magic_device package."
 version: 1.3.0
-when_to_use: "Use when code imports package:magic_device or needs DevicePower, WindowFullscreen, SecureScreen, isTelevision, a charging or away check, a television (Android TV or Apple TV) check, a macOS fullscreen toggle, or a screen hidden from the app switcher or from Android screenshots (FLAG_SECURE)."
+when_to_use: "Use when code imports package:magic_device or needs DevicePower, WindowFullscreen, SecureScreen, DeviceInfo, isTelevision, a charging or away check, a television (Android TV or Apple TV) check, a device name for a device list or a hand-off, a macOS fullscreen toggle, or a screen hidden from the app switcher or from Android screenshots (FLAG_SECURE)."
 ---
 
 # magic_device
 
-Two classes and one function answer four device questions. `DevicePower` says whether the device is on mains power and whether the viewer is away, so a heavy background job knows when it is safe to run. `isTelevision()` says whether the device is an Android TV or an Apple TV. `WindowFullscreen` says whether the macOS window is fullscreen and flips it. A widget, `SecureScreen`, keeps a sensitive screen out of the app switcher. There is no service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`: construct the classes where you need them (a controller, a provider's `boot()`, a background job).
+Three classes and one function answer five device questions. `DevicePower` says whether the device is on mains power and whether the viewer is away, so a heavy background job knows when it is safe to run. `isTelevision()` says whether the device is an Android TV or an Apple TV. `DeviceInfo.name()` says what the device is called. `WindowFullscreen` says whether the macOS window is fullscreen and flips it. A widget, `SecureScreen`, keeps a sensitive screen out of the app switcher. There is no service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`: use the classes where you need them (a controller, a provider's `boot()`, a background job).
 
 This skill covers `magic_device` only. The Magic framework itself is the `magic-framework` skill; this package needs none of it beyond that one platform check.
 
@@ -17,7 +17,7 @@ This skill covers `magic_device` only. The Magic framework itself is the `magic-
 flutter pub add magic_device
 ```
 
-Requires Dart >=3.13 and Flutter >=3.47. There is no `plugin:install` step. The macOS plugin registers the `magic_device/window` channel by itself, so the host's `MainFlutterWindow.swift` stays Flutter's stock one; do not edit it. The Android plugin registers `magic_device/television` the same way, so `MainActivity` needs no edit either, and the Android and iOS plugins register `magic_device/secure_screen`. Import only the barrel, because everything under `src/` is private:
+Requires Dart >=3.13 and Flutter >=3.47. There is no `plugin:install` step. The macOS plugin registers the `magic_device/window` channel by itself, so the host's `MainFlutterWindow.swift` stays Flutter's stock one; do not edit it. The Android plugin registers `magic_device/television` the same way, so `MainActivity` needs no edit either, the Android and iOS plugins register `magic_device/secure_screen`, and all three register `magic_device/info`. Import only the barrel, because everything under `src/` is private:
 
 ```dart
 import 'package:magic_device/magic_device.dart';
@@ -34,6 +34,14 @@ import 'package:magic_device/magic_device.dart';
 5. To fake or replace the battery read, pass `batteryState:` instead of calling `Battery()` yourself; `DevicePower` already holds it.
 6. `BatteryState.unknown` is not mains: it is what a batteryless Android reports. Do not widen the rule; a television answers through `television`. `full`, `charging` and `connectedNotCharging` count (a batteryless Mac reports the last). A platform with no `battery_plus` implementation answers false.
 7. State what `idle` means per platform. On native macOS and Windows it is the system-wide last-input clock, read at `start()` and then every `DevicePower.pollInterval` (30 seconds) against `DevicePower.idleThreshold` (2 minutes). Everywhere else, web included, it means the app is not in front (any state but `resumed`, so `inactive` counts), immediately and with no threshold, never "no touches for two minutes".
+
+## DeviceInfo rules
+
+1. The name is personal data: people name a device after themselves. Never log it, keep it out of analytics and crash reports, and send it only when the feature needs it (the hand-off, a list of signed-in devices). Bound the length of one that arrives from another device: its owner typed it.
+2. Never use it as an identifier. Two devices can share one, and iOS 16 or later answers the generic model (`iPhone`) unless the app holds Apple's user-assigned device name entitlement.
+3. `await DeviceInfo.name()` where you need it, once Flutter's binding exists. It asks the device each time, so a renamed device answers its new name, and it needs no permission.
+4. It is never empty and does not throw when the platform cannot answer, so add no fallback of your own. With nothing to read it answers `Android`, `iOS`, `Mac`, `Windows` or `Linux`, untranslated.
+5. Android answers the name in the system settings, else the manufacturer and model; macOS the computer name; Windows and Linux the host name; tvOS always `Apple TV`; the web the browser with its system (`Chrome (macOS)`), or `Browser` when it is not known.
 
 ## WindowFullscreen rules
 
@@ -133,6 +141,8 @@ void main() {
 ```
 
 A host that calls `isTelevision()` itself meets the same Android channel, and `flutter_test` runs as Android by default, so a `testWidgets` body that calls it bare hangs. Pass `platform:` or set `debugDefaultTargetPlatformOverride` to a non-Android platform for `false` without asking, or set `MagicPlatform.debugTvOSOverride = true` for `true` (back to `null` in `tearDown`); a `testWidgets` body must use one of them. A plain `test()` that reads the Android answer with no handler settles `false` for the isolate and nothing public resets it, so keep a test that needs the Android branch in its own file.
+
+For `DeviceInfo`, set `DeviceInfo.debugNameOverride = 'Living room TV'` and back to `null` in `tearDown`. Without it a `testWidgets` body that awaits `DeviceInfo.name()` hangs on the channel the same way (Android, iOS and macOS).
 
 For the lifecycle path (any platform but native macOS and Windows), call `TestWidgetsFlutterBinding.ensureInitialized()` and then `binding.handleAppLifecycleStateChanged(AppLifecycleState.paused)`.
 

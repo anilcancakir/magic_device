@@ -1,9 +1,10 @@
 Pod::Spec.new do |s|
   s.name             = 'magic_device'
   s.version          = '1.3.0'
-  s.summary          = 'Device signals for Flutter: the macOS window fullscreen channel.'
+  s.summary          = 'Device signals for Flutter: the macOS window fullscreen and device name channels.'
   s.description      = <<-DESC
-Answers the magic_device/window channel for the window that holds the Flutter view.
+Answers the magic_device/window channel for the window that holds the Flutter view, and
+magic_device/info with the computer's name.
                        DESC
   s.homepage         = 'https://anilcancakir.com/magic/device'
   s.license          = { :file => '../LICENSE' }

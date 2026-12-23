@@ -1,9 +1,10 @@
 # Testing
 
-Test code that depends on `DevicePower`, `isTelevision()`, `WindowFullscreen` and `SecureScreen` without a device, a plugin or a mocking library.
+Test code that depends on `DevicePower`, `isTelevision()`, `DeviceInfo`, `WindowFullscreen` and `SecureScreen` without a device, a plugin or a mocking library.
 
 - [DevicePower](#devicepower)
 - [isTelevision](#istelevision)
+- [DeviceInfo](#deviceinfo)
 - [Lifecycle](#lifecycle)
 - [WindowFullscreen](#windowfullscreen)
 - [SecureScreen](#securescreen)
@@ -66,6 +67,28 @@ void main() {
 ```
 
 An earlier plain `test()` that reads the Android answer with no handler settles `false` for the isolate, and nothing public resets it, so a test that needs the Android branch to answer `true` belongs in its own test file. Set `MagicPlatform.debugTvOSOverride` back to `null` in `tearDown`. `debugDefaultTargetPlatformOverride` is cleared at the end of a `testWidgets` body, as under [WindowFullscreen](#windowfullscreen).
+
+<a name="deviceinfo"></a>
+## DeviceInfo
+
+Set `DeviceInfo.debugNameOverride` to the name the test needs. It answers on every platform without asking the channel, so it works in a `testWidgets` body too, where a bare `DeviceInfo.name()` waits for ever on a reply the `FakeAsync` zone swallows.
+
+```dart
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic_device/magic_device.dart';
+
+void main() {
+  tearDown(() => DeviceInfo.debugNameOverride = null);
+
+  testWidgets('the hand-off names the television', (WidgetTester tester) async {
+    DeviceInfo.debugNameOverride = 'Living room TV';
+
+    expect(await DeviceInfo.name(), 'Living room TV');
+  });
+}
+```
+
+A plain `test()` needs either that override or a binding: without both, `name()` fails with Flutter's own "Binding has not yet been initialized" error on Android (`flutter_test`'s default platform), iOS and macOS. After `TestWidgetsFlutterBinding.ensureInitialized()`, with nothing behind the channel, the answer is the fallback, `Android` by default.
 
 <a name="lifecycle"></a>
 ## Lifecycle
@@ -206,5 +229,6 @@ void main() {
 ## Related Documentation
 
 - [DevicePower](../basics/device-power.md): the signals the readers replace.
+- [DeviceInfo](../basics/device-info.md): what each platform answers.
 - [WindowFullscreen](../basics/window-fullscreen.md): the state the notifications drive.
 - [SecureScreen](../basics/secure-screen.md): when the protection is held.
