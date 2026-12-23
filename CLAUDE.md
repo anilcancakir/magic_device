@@ -92,7 +92,7 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 | A second `WindowFullscreen` object | Use `WindowFullscreen.instance`: the channel takes one handler, and a second object would replace the first one's |
 | Editing the host's `MainFlutterWindow.swift` for fullscreen | Not needed: `MagicDevicePlugin` finds the window holding the Flutter view on each call |
 | Delaying `setSecure(true)`, or sending `false` sooner | On is sent as the widget is built. Off goes out one frame after the first frame without the screen, since a post-frame callback or a microtask of that frame runs before it reaches the display |
-| Clearing `FLAG_SECURE` whenever Dart lets go | `SecureWindow` clears only a flag it added, so a host that secures its own window keeps it |
+| Clearing `FLAG_SECURE` whenever Dart lets go | `SecureWindow` clears only a flag it added, so a host that sets it before the engine attaches keeps it. One set after the plugin added its own is cleared with it |
 | Blurring the window on iOS | The cover is the app's launch screen on an opaque backing; a blur can be read through |
 | Calling `UIStoryboard(name:)` on `UILaunchStoryboardName` unchecked | The key may name a xib, and UIKit raises on a missing storyboard; look the `storyboardc` up first |
 | Relative paths in `pubspec_overrides.yaml` | Use absolute ones; the file is never committed |
