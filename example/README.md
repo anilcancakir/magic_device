@@ -7,3 +7,5 @@ flutter run -d macos
 ```
 
 Press the button, then the window's green button: each change logs its will-notification before its did-notification.
+
+"Open a secure page" shows a page wrapped in `SecureScreen`. macOS has nothing to protect it with, so to see the effect run `flutter create --platforms=android,ios .` here, start the app on a phone and open the app switcher on that page.

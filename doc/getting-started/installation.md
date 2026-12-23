@@ -29,7 +29,8 @@ The barrel is the only import; everything under `src/` is private. `BatteryState
 |:------------|:------|
 | Dart | `>=3.13.0` (the floor of `magic`) |
 | Flutter | `>=3.47.0` (the floor of `magic`) |
-| Dependencies | `battery_plus`, `flutter_inactive_timer` and `magic` (the tvOS check), pulled in automatically; `WindowFullscreen` uses the Flutter SDK only |
+| iOS | 15.0 or later |
+| Dependencies | `battery_plus`, `flutter_inactive_timer` and `magic` (the tvOS check), pulled in automatically; `WindowFullscreen` and `SecureScreen` use the Flutter SDK only |
 | Flutter binding | Outside native macOS and Windows, `DevicePower.start()` attaches a lifecycle observer, so call it from the main isolate once Flutter's binding exists |
 
 <a name="what-you-do-not-need"></a>
@@ -38,7 +39,7 @@ The barrel is the only import; everything under `src/` is private. `BatteryState
 - No service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`, so nothing of the framework needs installing or bootstrapping. Construct the classes where you need them: a controller, a provider's `boot()` or a background job.
 - No `plugin:install` step.
 - No Runner edit. The package's macOS plugin registers the `magic_device/window` channel itself, so the host's `MainFlutterWindow.swift` stays Flutter's stock one.
-- No `MainActivity` edit. The package's Android plugin registers the `magic_device/television` channel itself.
+- No `MainActivity` or `AppDelegate` edit. The package's Android plugin registers the `magic_device/television` channel itself, and the Android and iOS plugins register `magic_device/secure_screen`.
 
 <a name="verify"></a>
 ## Verify
@@ -71,10 +72,12 @@ On a laptop on battery this prints `on mains: false`. `fullscreen available` is 
 | `DevicePower.idle` on native macOS and Windows | The system-wide last-input clock. |
 | `DevicePower.idle` everywhere else, web included | The app lifecycle: idle whenever the app is not in front. |
 | `WindowFullscreen` | macOS only. `available` is `false` elsewhere and `toggle()` sends nothing. |
+| `SecureScreen` | Android (`FLAG_SECURE`) and iOS (the launch screen as a cover while the app is not active). Everywhere else it only builds its child. |
 
 <a name="related-documentation"></a>
 ## Related Documentation
 
 - [DevicePower](../basics/device-power.md): mains power and viewer idle.
 - [WindowFullscreen](../basics/window-fullscreen.md): the macOS window state and its toggle.
+- [SecureScreen](../basics/secure-screen.md): keeping a sensitive screen out of the app switcher.
 - [Testing](../guides/testing.md): injecting every platform read.

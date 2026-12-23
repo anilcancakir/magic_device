@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Know when it is safe to run the heavy job.</strong><br/>
-  Whether the device is on mains power, whether the viewer is away, and whether the macOS window is fullscreen. One import, no setup.
+  Whether the device is on mains power, whether the viewer is away, and whether the macOS window is fullscreen.<br/>
+  And a widget that keeps a sensitive screen out of the app switcher. One import, no setup.
 </p>
 
 <p align="center">
@@ -30,10 +31,10 @@
 | Package | [`magic_device`](https://pub.dev/packages/magic_device) |
 | Install | `flutter pub add magic_device` |
 | Import | `package:magic_device/magic_device.dart` |
-| Entry points | `DevicePower` (mains power, viewer away), `isTelevision()` (television check), `WindowFullscreen` (macOS window state) |
-| Platforms | `DevicePower` is Dart over `battery_plus`, plus a small Android plugin that tells it whether the device is a television; system-wide idle on native macOS and Windows only. `WindowFullscreen` is macOS only and reports `available == false` elsewhere. The pubspec declares Android, iOS, Linux, macOS and Windows; a web build runs the same Dart code, but web is not declared, so the pub.dev page carries no web tag. |
+| Entry points | `DevicePower` (mains power, viewer away), `isTelevision()` (television check), `WindowFullscreen` (macOS window state), `SecureScreen` (Android and iOS screen protection) |
+| Platforms | `DevicePower` is Dart over `battery_plus`, plus a small Android plugin that tells it whether the device is a television; system-wide idle on native macOS and Windows only. `WindowFullscreen` is macOS only and reports `available == false` elsewhere. `SecureScreen` protects on Android and iOS (15.0 or later) and only builds its child elsewhere. The pubspec declares Android, iOS, Linux, macOS and Windows; a web build runs the same Dart code, but web is not declared, so the pub.dev page carries no web tag. |
 | Requires | Dart >=3.13, Flutter >=3.47 (the floors of `magic`) |
-| Dependencies | `battery_plus`, `flutter_inactive_timer`, `magic` (the tvOS check); `WindowFullscreen` uses the Flutter SDK only |
+| Dependencies | `battery_plus`, `flutter_inactive_timer`, `magic` (the tvOS check); `WindowFullscreen` and `SecureScreen` use the Flutter SDK only |
 | License | MIT |
 
 ## Install
@@ -42,7 +43,7 @@
 flutter pub add magic_device
 ```
 
-`DevicePower` needs no setup: its Android plugin registers itself, so `MainActivity` stays untouched. `WindowFullscreen` registers its own macOS plugin, so a macOS host needs no edit to its Runner either.
+`DevicePower` needs no setup: its Android plugin registers itself, so `MainActivity` stays untouched. `WindowFullscreen` registers its own macOS plugin, so a macOS host needs no edit to its Runner either, and `SecureScreen` finds the activity or the window by itself.
 
 ## DevicePower
 
@@ -105,6 +106,24 @@ Use the one `instance`: the channel takes one handler. A view adds and removes a
 
 The `example/` app toggles the window from a button and logs each notification in order.
 
+## SecureScreen
+
+Wrap a screen that must not be readable in the app switcher: a one-time sign-in code, a payment detail.
+
+```dart
+import 'package:magic_device/magic_device.dart';
+
+SecureScreen(child: OtpView())
+```
+
+| Platform | While the screen is showing |
+|----------|-----------------------------|
+| Android | `FLAG_SECURE` on the activity's window: blank in the app switcher, and no screenshot or recording. |
+| iOS | The app's launch screen covers the window from the moment the app stops being active until it is active again. iOS cannot block a screenshot or a recording, and an iPad app with several windows is not supported. |
+| Everywhere else | Builds the child, nothing more. |
+
+There is nothing to switch off. A page that an opaque route covers lets go and takes the protection back as that route starts to leave, a page behind a dialog or a sheet stays protected, and overlapping secure screens keep it on until the last lets go.
+
 ## For AI coding agents
 
 Rules for an agent writing code against this package. Each one is a mistake the maintainers already made once.
@@ -117,15 +136,17 @@ Rules for an agent writing code against this package. Each one is a mistake the 
 | Leave `television` at its default on Android TV; pass it only for another signal | The default asks `UiModeManager` and reuses a settled answer. A batteryless TV reports `unknown`, which would read as not charging forever. |
 | Call `isTelevision()` for a television check outside `DevicePower`; do not carry a host-side TV detector or channel | It is the one implementation behind `DevicePower`'s default, and a second `magic_device/television` reader would drift from it. In a `testWidgets` body pass a non-Android `platform:` or set `MagicPlatform.debugTvOSOverride = true`, or it waits on the Android channel. |
 | Use `WindowFullscreen.instance`, add and remove a listener, never `dispose()` it, and gate the control on `available` | The channel takes one handler, and disposing the shared instance leaves every other reader on a disposed notifier. Non-macOS platforms send nothing. |
+| Wrap the sensitive screen itself in `SecureScreen`, not the app; do not add your own `FLAG_SECURE` channel or blur overlay | It follows the route by itself, and the protection covers the whole window while that screen shows. |
+| Never promise that `SecureScreen` blocks a screenshot or a recording on iOS | iOS has no way to refuse one; the widget hides the app switcher preview only. |
 | Call `WindowFullscreen.resetInstance()` in `tearDown`; inject the four `DevicePower` readers in tests | No mocking library is needed. |
 
 ## Dependencies
 
-`battery_plus` for the battery state (`Battery()` is a singleton in battery_plus 7) and `flutter_inactive_timer` for the desktop idle clock, loaded through a conditional export so `dart:ffi` never reaches the web compiler. The web has no system-wide input clock. `WindowFullscreen` uses the Flutter SDK only.
+`battery_plus` for the battery state (`Battery()` is a singleton in battery_plus 7) and `flutter_inactive_timer` for the desktop idle clock, loaded through a conditional export so `dart:ffi` never reaches the web compiler. The web has no system-wide input clock. `WindowFullscreen` and `SecureScreen` use the Flutter SDK only.
 
 ## Links
 
-- [Documentation](https://anilcancakir.com/magic/docs/device/getting-started/installation): installation, `DevicePower`, `WindowFullscreen` and testing
+- [Documentation](https://anilcancakir.com/magic/docs/device/getting-started/installation): installation, `DevicePower`, `WindowFullscreen`, `SecureScreen` and testing
 - [API reference](https://pub.dev/documentation/magic_device/latest/)
 - [llms.txt](llms.txt) and the [agent skill](skills/magic-device/SKILL.md) for AI coding agents: `npx skills add anilcancakir/magic_device`
 - [Changelog](CHANGELOG.md)

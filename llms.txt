@@ -1,8 +1,8 @@
 # magic_device
 
-> Device signals for Flutter: whether the device is on mains power (`DevicePower.charging`), whether the viewer is away (`DevicePower.idle`), whether it is a television (`isTelevision()`) and whether the macOS window is fullscreen (`WindowFullscreen`). One import, no setup, no Runner edits.
+> Device signals for Flutter: whether the device is on mains power (`DevicePower.charging`), whether the viewer is away (`DevicePower.idle`), whether it is a television (`isTelevision()`) and whether the macOS window is fullscreen (`WindowFullscreen`), plus a widget that keeps a sensitive screen out of the app switcher (`SecureScreen`). One import, no setup, no Runner edits.
 
-**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Runtime deps: `battery_plus`, `flutter_inactive_timer`, `magic`. `WindowFullscreen` uses the Flutter SDK only. No mocking library, no state management library.
+**Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Runtime deps: `battery_plus`, `flutter_inactive_timer`, `magic`. `WindowFullscreen` and `SecureScreen` use the Flutter SDK only. No mocking library, no state management library.
 
 **Setup**:
 
@@ -38,12 +38,14 @@ Nothing is collected until `start()`; `stop()` resets `idle` to false.
 - `DevicePower`: `charging` (async, on mains power: `full`, `charging` and `connectedNotCharging` count; `discharging`, `unknown` and a platform without a battery implementation do not), `idle` (sync, cached after `start()`: on native macOS and Windows no input for `idleThreshold`, 2 minutes; everywhere else any app lifecycle state but `resumed`, immediately and with no threshold), `start()`, `stop()`. Constructor readers for tests: `batteryState`, `idleDuration`, `platform`, `television`.
 - `isTelevision({platform})`: top-level `Future<bool>`, true on tvOS, the Android plugin's `UiModeManager` answer on Android, false elsewhere; it is `DevicePower`'s default `television` reader.
 - `WindowFullscreen`: `available` (true on macOS only), `active` (as the window last confirmed), `target` (moves on AppKit's will-notification), `transitioning`, `toggle()`, `pressTimeout` (1 second), `resetInstance()` for tests. It is a `ChangeNotifier`: add and remove a listener, never dispose the shared instance.
+- `SecureScreen({required child})`: a widget that protects the window while it is mounted and its `TickerMode` is enabled, so a page covered by an opaque route lets go and a page behind a dialog stays protected; overlapping screens share one protection. `SecureScreen.resetProtection()` for tests.
 - `BatteryState`: re-exported from `battery_plus` so a custom `batteryState` reader names the type without a direct dependency.
 
 ## Platforms
 
 - `DevicePower` is Dart over `battery_plus`, plus a small Android plugin (`MagicDevicePlugin`, channel `magic_device/television`) that asks `UiModeManager` whether the device is a television and reuses a settled answer; no `MainActivity` edit. tvOS (reported as iOS by flutter-tvos) answers true without asking, through `MagicPlatform.isTvOS`; every other platform answers false without asking. System-wide idle (last input clock) works on native macOS and Windows only; every other platform reports idle whenever the app is not in front, from the app lifecycle.
 - `WindowFullscreen` is macOS only. The package ships its own macOS plugin (`MagicDevicePlugin`, channel `magic_device/window`), so the host's `MainFlutterWindow.swift` stays Flutter's stock one. Everywhere else `toggle()` sends nothing and `available` is false.
+- `SecureScreen` protects on Android and iOS 15.0 or later (channel `magic_device/secure_screen`). Android: `FLAG_SECURE` on the activity's window, so the app switcher preview is blank and screenshots and recordings are blocked; a flag the host set before is left alone. The first frame can be drawn before the window has taken the flag. iOS: the app's launch screen covers the window while the app is not active; a screenshot or a recording cannot be blocked, and an app with several windows is not supported. Everywhere else, and without the plugin, it only builds its child.
 - The pubspec declares Android, iOS, Linux, macOS and Windows. A web build runs the same Dart code, but web is not declared, so pub.dev shows no web tag.
 
 ## Rules for agents
@@ -54,6 +56,7 @@ Nothing is collected until `start()`; `stop()` resets `idle` to false.
 - On Android TV leave `television` at its default: it asks `UiModeManager`, and a batteryless TV, which reports `unknown`, then answers `charging` true. Pass `television:` only for another signal or to fix the answer in a test.
 - For a television check outside `DevicePower`, call `isTelevision()`; do not carry a host-side TV detector or channel.
 - Use `WindowFullscreen.instance` and gate every control on `available`. `toggle()` throws a `PlatformException` (`no_window`) when the Flutter view is not in a window.
+- Wrap the sensitive screen itself in `SecureScreen`, not the whole app, and add no `FLAG_SECURE` channel or blur overlay of your own. Never promise that it blocks a screenshot or a recording on iOS.
 - In tests, inject the readers and call `WindowFullscreen.resetInstance()` in `tearDown`. The app lifecycle is the one read that cannot be injected; drive it through the test binding.
 - `isTelevision()` asks the Android channel under `flutter_test`'s default platform, and a `testWidgets` body waits on it for ever. Pass `platform:` or set `debugDefaultTargetPlatformOverride` to a non-Android platform for `false` without asking, set `MagicPlatform.debugTvOSOverride = true` for `true`; a `testWidgets` body must use one of them. A plain `test()` that reads the Android answer with no handler settles `false` for the isolate and nothing public resets it.
 
@@ -62,7 +65,8 @@ Nothing is collected until `start()`; `stop()` resets `idle` to false.
 - [Installation](https://anilcancakir.com/magic/docs/device/getting-started/installation.md): requirements, what the package does not need, a short check, platform support.
 - [DevicePower](https://anilcancakir.com/magic/docs/device/basics/device-power.md): charging and idle in depth, televisions, lifecycle ownership, gotchas.
 - [WindowFullscreen](https://anilcancakir.com/magic/docs/device/basics/window-fullscreen.md): the three readings of the state, toggling, a button recipe, gotchas.
-- [Testing](https://anilcancakir.com/magic/docs/device/guides/testing.md): injected readers, the lifecycle path, a fake window on the channel.
+- [SecureScreen](https://anilcancakir.com/magic/docs/device/basics/secure-screen.md): what each platform hides, when the protection is held, gotchas.
+- [Testing](https://anilcancakir.com/magic/docs/device/guides/testing.md): injected readers, the lifecycle path, a fake window on the channel, a secure screen.
 
 ## Links
 

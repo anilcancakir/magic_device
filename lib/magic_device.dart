@@ -7,5 +7,6 @@ library;
 export 'package:battery_plus/battery_plus.dart' show BatteryState;
 
 export 'src/power/device_power.dart';
+export 'src/secure/secure_screen.dart';
 export 'src/television.dart';
 export 'src/window/window_fullscreen.dart';
