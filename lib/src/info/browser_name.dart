@@ -5,6 +5,7 @@ const List<(String, String)> _browsers = [
   ('EdgA/', 'Edge'),
   ('Edg/', 'Edge'),
   ('OPR/', 'Opera'),
+  ('OPT/', 'Opera'),
   ('SamsungBrowser/', 'Samsung Internet'),
   ('FxiOS/', 'Firefox'),
   ('Firefox/', 'Firefox'),
@@ -29,7 +30,8 @@ const List<(String, String)> _systems = [
 ///
 /// A browser that is not known is `Browser`, and a system that is not known is
 /// left out. An iPad asks for desktop pages by default and then calls itself a
-/// Mac, so it reads as one.
+/// Mac, so it reads as one, and a browser that carries no token of its own
+/// reads as the Chrome or Safari it claims to be.
 String browserName(String userAgent) {
   final String browser = _match(_browsers, userAgent) ?? 'Browser';
   final String? system = _match(_systems, userAgent);

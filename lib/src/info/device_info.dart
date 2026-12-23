@@ -32,6 +32,10 @@ abstract final class DeviceInfo {
   /// "iOS", "Mac", "Windows" or "Linux". Read again on every call, because the
   /// owner can rename the device while the app runs.
   ///
+  /// Android, iOS and macOS are asked over a channel, so call it after
+  /// `WidgetsFlutterBinding.ensureInitialized()`; without a binding Flutter's
+  /// own error reaches the caller.
+  ///
   /// [platform] defaults to [defaultTargetPlatform]; a test passes its own.
   static Future<String> name({TargetPlatform? platform}) async {
     final String? override = debugNameOverride;
@@ -76,13 +80,6 @@ abstract final class DeviceInfo {
     } on MissingPluginException {
       return null;
     } on PlatformException {
-      return null;
-    } on FlutterError {
-      // No binding to carry the message (a plain `test()`).
-      return null;
-    } on StateError {
-      // The same case on a platform where the background-isolate messenger is
-      // asked instead of the binding.
       return null;
     }
   }

@@ -14,6 +14,9 @@ void main() {
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) $_webKit '
             'Chrome/143.0.0.0 Safari/537.36 OPR/120.0.0.0':
         'Opera (Windows)',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 16_5 like Mac OS X) $_webKit '
+            'Version/16.5 Mobile/15E148 Safari/604.1 OPT/4.2.1':
+        'Opera (iOS)',
     'Mozilla/5.0 (Linux; Android 10; K) $_webKit '
             'SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36':
         'Samsung Internet (Android)',
