@@ -88,7 +88,7 @@ void main() {
 }
 ```
 
-In a plain `test()` with nothing behind the channel the answer is the fallback, `Android` under `flutter_test`'s default platform.
+A plain `test()` needs either that override or a binding: without both, `name()` fails with Flutter's own "Binding has not yet been initialized" error on Android (`flutter_test`'s default platform), iOS and macOS. After `TestWidgetsFlutterBinding.ensureInitialized()`, with nothing behind the channel, the answer is the fallback, `Android` by default.
 
 <a name="lifecycle"></a>
 ## Lifecycle

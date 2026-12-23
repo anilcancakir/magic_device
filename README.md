@@ -32,7 +32,7 @@
 | Install | `flutter pub add magic_device` |
 | Import | `package:magic_device/magic_device.dart` |
 | Entry points | `DevicePower` (mains power, viewer away), `isTelevision()` (television check), `DeviceInfo` (a name for the device), `WindowFullscreen` (macOS window state), `SecureScreen` (Android and iOS screen protection) |
-| Platforms | `DevicePower` is Dart over `battery_plus`, plus a small Android plugin that tells it whether the device is a television; system-wide idle on native macOS and Windows only. `WindowFullscreen` is macOS only and reports `available == false` elsewhere. `SecureScreen` protects on Android and iOS (15.0 or later) and only builds its child elsewhere. The pubspec declares Android, iOS, Linux, macOS and Windows; a web build runs the same Dart code, but web is not declared, so the pub.dev page carries no web tag. |
+| Platforms | `DevicePower` is Dart over `battery_plus`, plus a small Android plugin that tells it whether the device is a television; system-wide idle on native macOS and Windows only. `DeviceInfo` answers on every platform, desktop and web included. `WindowFullscreen` is macOS only and reports `available == false` elsewhere. `SecureScreen` protects on Android and iOS (15.0 or later) and only builds its child elsewhere. The pubspec declares Android, iOS, Linux, macOS and Windows; a web build runs the same Dart code, but web is not declared, so the pub.dev page carries no web tag. |
 | Requires | Dart >=3.13, Flutter >=3.47 (the floors of `magic`) |
 | Dependencies | `battery_plus`, `flutter_inactive_timer`, `magic` (the tvOS check); `WindowFullscreen` and `SecureScreen` use the Flutter SDK only |
 | License | MIT |

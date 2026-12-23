@@ -39,7 +39,7 @@ import 'package:magic_device/magic_device.dart';
 
 1. The name is personal data: people name a device after themselves. Never log it, keep it out of analytics and crash reports, and send it only when the feature needs it (the hand-off, a list of signed-in devices). Bound the length of one that arrives from another device: its owner typed it.
 2. Never use it as an identifier. Two devices can share one, and iOS 16 or later answers the generic model (`iPhone`) unless the app holds Apple's user-assigned device name entitlement.
-3. `await DeviceInfo.name()` where you need it. It asks the device each time, so a renamed device answers its new name, and it needs no permission.
+3. `await DeviceInfo.name()` where you need it, once Flutter's binding exists. It asks the device each time, so a renamed device answers its new name, and it needs no permission.
 4. It is never empty and does not throw when the platform cannot answer, so add no fallback of your own. With nothing to read it answers `Android`, `iOS`, `Mac`, `Windows` or `Linux`, untranslated.
 5. Android answers the name in the system settings, else the manufacturer and model; macOS the computer name; Windows and Linux the host name; tvOS always `Apple TV`; the web the browser with its system (`Chrome (macOS)`), or `Browser` when it is not known.
 

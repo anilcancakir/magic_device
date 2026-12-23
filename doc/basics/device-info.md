@@ -40,7 +40,7 @@ Future<String> handOffPrompt() async =>
 | Windows and Linux | The host name (`Platform.localHostname`), without a plugin. |
 | Web | The browser with its system, from the user agent: `Chrome (macOS)`. A page is never told the device's own name. |
 
-On the web an unknown browser reads `Browser (Windows)`, an unknown system is left out (`Firefox`), and with neither known the answer is `Browser`. An iPad asks for desktop pages by default and calls itself a Mac, so it reads `Safari (macOS)`.
+On the web an unknown browser reads `Browser (Windows)`, an unknown system is left out (`Firefox`), and with neither known the answer is `Browser`. An iPad asks for desktop pages by default and calls itself a Mac, so it reads `Safari (macOS)`. A browser whose user agent carries only Chrome's or Safari's tokens is named `Chrome` or `Safari`, and a page inside an Android webview is named `Chrome`.
 
 <a name="when-there-is-no-name"></a>
 ## When There Is No Name
@@ -61,6 +61,7 @@ The name is personal data: people name a device after themselves (`Anna's iPhone
 
 | Mistake | Fix |
 |:--------|:----|
+| Calling it before Flutter's binding exists | On Android, iOS and macOS it fails with Flutter's own binding error. Call `WidgetsFlutterBinding.ensureInitialized()` first, as in any `main()` that awaits before `runApp()`. |
 | Using the name as an identifier | Two devices can share one, and iOS answers `iPhone` for most phones. Keep your own id beside it. |
 | Expecting `Anna's iPhone` on iOS 16 or later | Without the entitlement iOS answers the generic model. Tell two apart by something else, such as when each last signed in. |
 | Checking the answer for an empty string | It is never empty. |
