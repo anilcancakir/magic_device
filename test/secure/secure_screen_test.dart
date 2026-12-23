@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,13 @@ const TargetPlatformVariant _nativeHalves = TargetPlatformVariant({
   TargetPlatform.android,
   TargetPlatform.iOS,
 });
+
+/// Draws the frames a turn-off could be waiting for, and a spare one.
+Future<void> _pumpPastTurnOff(WidgetTester tester) async {
+  for (int frame = 0; frame < 3; frame++) {
+    await tester.pump();
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -39,11 +47,15 @@ void main() {
   testWidgets('builds its child and nothing around it', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const SecureScreen(child: SizedBox(width: 10, height: 10)),
-    );
+    const Widget child = SizedBox(width: 10, height: 10);
+    await tester.pumpWidget(const SecureScreen(child: child));
 
-    expect(find.byType(SizedBox), findsOneWidget);
+    final List<Widget> built = [];
+    tester
+        .element(find.byType(SecureScreen))
+        .visitChildren((Element element) => built.add(element.widget));
+
+    expect(built, [same(child)]);
   });
 
   testWidgets('is on while mounted and off once unmounted', (
@@ -53,8 +65,79 @@ void main() {
     expect(sent, [true]);
 
     await tester.pumpWidget(const SizedBox());
+    await _pumpPastTurnOff(tester);
     expect(sent, [true, false]);
   }, variant: _nativeHalves);
+
+  testWidgets('turning on is sent while the screen is being built', (
+    WidgetTester tester,
+  ) async {
+    // The first widget of a test is built outside a frame.
+    await tester.pumpWidget(const SizedBox());
+    final List<SchedulerPhase> phases = [];
+    answerWith((MethodCall call) async {
+      phases.add(tester.binding.schedulerPhase);
+
+      return null;
+    });
+
+    await tester.pumpWidget(const SecureScreen(child: SizedBox()));
+
+    expect(phases, [SchedulerPhase.persistentCallbacks]);
+  });
+
+  testWidgets('turning off waits a frame past the one without the screen', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const SecureScreen(child: SizedBox()));
+
+    await tester.pumpWidget(const SizedBox());
+    expect(sent, [true], reason: 'the frame may not be on the display yet');
+    expect(
+      tester.binding.hasScheduledFrame,
+      isTrue,
+      reason: 'an app that has gone still must turn it off too',
+    );
+
+    await tester.pump();
+    expect(sent, [true, false]);
+  });
+
+  testWidgets('a screen that arrives while turning off keeps it on', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const SecureScreen(child: SizedBox()));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const SecureScreen(child: SizedBox()));
+    await _pumpPastTurnOff(tester);
+    expect(sent, [true]);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(sent, [true], reason: 'its own turn-off waits in full');
+    await tester.pump();
+    expect(sent, [true, false]);
+  });
+
+  testWidgets('several screens letting go turn it off once', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const Column(
+        children: [
+          SecureScreen(child: SizedBox()),
+          SecureScreen(child: SizedBox()),
+          SecureScreen(child: SizedBox()),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      const Column(children: [SecureScreen(child: SizedBox())]),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await _pumpPastTurnOff(tester);
+
+    expect(sent, [true, false]);
+  });
 
   testWidgets('a rebuild sends nothing', (WidgetTester tester) async {
     await tester.pumpWidget(
@@ -81,9 +164,11 @@ void main() {
     await tester.pumpWidget(
       const SecureScreen(key: ValueKey<String>('outer'), child: SizedBox()),
     );
+    await _pumpPastTurnOff(tester);
     expect(sent, [true]);
 
     await tester.pumpWidget(const SizedBox());
+    await _pumpPastTurnOff(tester);
     expect(sent, [true, false]);
   });
 
@@ -100,6 +185,7 @@ void main() {
     expect(sent, [true]);
 
     await tester.pumpWidget(page(showing: false));
+    await _pumpPastTurnOff(tester);
     expect(sent, [true, false]);
   });
 
@@ -119,6 +205,7 @@ void main() {
 
     await tester.pumpWidget(tabs(0));
     await tester.pumpWidget(tabs(1));
+    await _pumpPastTurnOff(tester);
 
     expect(sent, [true]);
   });
@@ -129,10 +216,22 @@ void main() {
     await tester.pumpWidget(const SecureScreen(child: SizedBox()));
     SecureScreen.resetProtection();
     await tester.pumpWidget(const SizedBox());
+    await _pumpPastTurnOff(tester);
     expect(sent, [true]);
 
     await tester.pumpWidget(const SecureScreen(child: SizedBox()));
     expect(sent, [true, true]);
+  });
+
+  testWidgets('a reset forgets a turn-off that is still waiting', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const SecureScreen(child: SizedBox()));
+    await tester.pumpWidget(const SizedBox());
+    SecureScreen.resetProtection();
+    await _pumpPastTurnOff(tester);
+
+    expect(sent, [true]);
   });
 
   group('under a navigator', () {
@@ -217,6 +316,7 @@ void main() {
       expect(find.text('code'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
+      await _pumpPastTurnOff(tester);
       expect(sent, isEmpty);
     },
     variant: const TargetPlatformVariant({
@@ -239,6 +339,7 @@ void main() {
 
     await tester.pumpWidget(const SecureScreen(child: SizedBox()));
     await tester.pumpWidget(const SizedBox());
+    await _pumpPastTurnOff(tester);
 
     expect(sent, ['asked', 'asked']);
     expect(tester.takeException(), isNull);
@@ -260,6 +361,7 @@ void main() {
     expect(tester.takeException(), refusal);
 
     await tester.pumpWidget(const SizedBox());
+    await _pumpPastTurnOff(tester);
     expect(tester.takeException(), refusal);
   });
 }
