@@ -1,11 +1,12 @@
 # Testing
 
-Test code that depends on `DevicePower`, `isTelevision()` and `WindowFullscreen` without a device, a plugin or a mocking library.
+Test code that depends on `DevicePower`, `isTelevision()`, `WindowFullscreen` and `SecureScreen` without a device, a plugin or a mocking library.
 
 - [DevicePower](#devicepower)
 - [isTelevision](#istelevision)
 - [Lifecycle](#lifecycle)
 - [WindowFullscreen](#windowfullscreen)
+- [SecureScreen](#securescreen)
 - [Related Documentation](#related-documentation)
 
 <a name="devicepower"></a>
@@ -155,8 +156,54 @@ That `tearDown` order is for plain `test()`. Inside `testWidgets` the binding ch
 
 The four notifications the plugin posts are `willEnterFullScreen`, `didEnterFullScreen`, `willExitFullScreen` and `didExitFullScreen`.
 
+<a name="securescreen"></a>
+## SecureScreen
+
+A view wrapped in `SecureScreen` needs nothing in a widget test: with no plugin behind the channel the widget stays quiet and builds its child. To check that a screen is protected, record what it sends on `magic_device/secure_screen`, a `setSecure` call with a `bool`:
+
+```dart
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic_device/magic_device.dart';
+
+const MethodChannel channel = MethodChannel('magic_device/secure_screen');
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final List<Object?> sent = [];
+
+  setUp(() {
+    sent.clear();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+      sent.add(call.arguments);
+      return null;
+    });
+  });
+
+  tearDown(() {
+    SecureScreen.resetProtection();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
+  testWidgets('the code screen is protected', (WidgetTester tester) async {
+    await tester.pumpWidget(const SecureScreen(child: SizedBox()));
+    expect(sent, [true]);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(sent, [true, false]);
+  });
+}
+```
+
+`flutter_test` runs as Android by default, so the channel is open without a platform override. `resetProtection()` forgets every holder and sends nothing, so one test's screen never counts in the next.
+
 <a name="related-documentation"></a>
 ## Related Documentation
 
 - [DevicePower](../basics/device-power.md): the signals the readers replace.
 - [WindowFullscreen](../basics/window-fullscreen.md): the state the notifications drive.
+- [SecureScreen](../basics/secure-screen.md): when the protection is held.

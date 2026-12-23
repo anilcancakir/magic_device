@@ -2,7 +2,7 @@
 
 # Magic Device Plugin
 
-Device signals for Flutter apps and the Magic Framework: mains power and viewer-away (`DevicePower`, Dart plus a small Android plugin that reads the television mode), the television check itself (`isTelevision()`, Android TV and Apple TV) and the macOS window fullscreen state (`WindowFullscreen`, backed by this package's own macOS plugin, `MagicDevicePlugin`).
+Device signals for Flutter apps and the Magic Framework: mains power and viewer-away (`DevicePower`, Dart plus a small Android plugin that reads the television mode), the television check itself (`isTelevision()`, Android TV and Apple TV), the macOS window fullscreen state (`WindowFullscreen`, backed by this package's own macOS plugin, `MagicDevicePlugin`) and a widget that keeps a sensitive screen out of the app switcher (`SecureScreen`, backed by the Android and iOS plugins).
 
 **Version:** 1.3.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0
 
@@ -28,6 +28,8 @@ lib/
     │   ├── os_idle.dart          # Conditional export: web arm, or the FFI arm when dart:ffi exists
     │   ├── os_idle_native.dart   # flutter_inactive_timer (macOS and Windows)
     │   └── os_idle_web.dart      # Throws: the web has no system-wide input clock
+    ├── secure/           # SecureScreen: protects the window while the wrapped screen shows
+    │   └── secure_screen.dart    # The widget and its one set of holders over the `magic_device/secure_screen` channel
     ├── television.dart       # isTelevision(): tvOS true, the Android channel on Android, false elsewhere; DevicePower's default `television`
     └── window/           # WindowFullscreen: macOS window fullscreen state and toggle
         └── window_fullscreen.dart  # One shared instance over the `magic_device/window` channel
@@ -38,9 +40,11 @@ macos/                    # The macOS plugin, WindowFullscreen's native half
     ├── Package.swift     # Swift Package Manager
     └── Sources/magic_device/MagicDevicePlugin.swift  # Finds the window holding the Flutter view on each call
 
-android/                  # The Android plugin, DevicePower's television signal (Kotlin MagicDevicePlugin, UiModeManager)
+ios/                      # The iOS plugin, SecureScreen's cover; same layout as macos/ (podspec, Package.swift, MagicDevicePlugin.swift)
 
-example/                  # macOS app: toggles the window and logs each notification
+android/                  # The Android plugin: DevicePower's television signal (Kotlin MagicDevicePlugin, UiModeManager) and SecureScreen's FLAG_SECURE (SecureWindow)
+
+example/                  # macOS app: toggles the window, logs each notification and opens a secure page
 doc/                      # User docs, published by the docs site: getting-started/, basics/, guides/
 skills/magic-device/      # Agent skill, installed with `npx skills add anilcancakir/magic_device`
 tool/check-docs.py        # Offline docs gate, run by docs-link-check.yml
@@ -73,6 +77,7 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 
 - Inject every platform read through the `DevicePower` constructor (`batteryState`, `idleDuration`, `platform`, `television`); no mocking library
 - `WindowFullscreen` tests stand a fake window on `magic_device/window` through `TestDefaultBinaryMessengerBinding`, and call `WindowFullscreen.resetInstance()` in `tearDown`
+- `SecureScreen` tests record `setSecure` on `magic_device/secure_screen` and call `SecureScreen.resetProtection()` in `tearDown`; `flutter_test` runs as Android, so the channel is open without an override
 - Tests mirror `lib/src/` structure in `test/`
 - Import from `package:magic_device/src/...` in tests, not the barrel
 
@@ -86,11 +91,15 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 | Referencing an app type in the package | The `television` predicate is the seam; the default is the public `isTelevision(platform:)` in `television.dart`: the Android channel reader on Android, true on tvOS (`MagicPlatform.isTvOS`, checked before the platform) and false elsewhere. Do not fork that logic into `DevicePower` |
 | A second `WindowFullscreen` object | Use `WindowFullscreen.instance`: the channel takes one handler, and a second object would replace the first one's |
 | Editing the host's `MainFlutterWindow.swift` for fullscreen | Not needed: `MagicDevicePlugin` finds the window holding the Flutter view on each call |
+| Delaying `setSecure(true)` | On is sent as the widget is built; only off waits, for the microtask that lets a handover inside one frame settle |
+| Clearing `FLAG_SECURE` whenever Dart lets go | `SecureWindow` clears only a flag it added, so a host that secures its own window keeps it |
+| Blurring the window on iOS | The cover is the app's launch screen on an opaque backing; a blur can be read through |
+| Calling `UIStoryboard(name:)` on `UILaunchStoryboardName` unchecked | The key may name a xib, and UIKit raises on a missing storyboard; look the `storyboardc` up first |
 | Relative paths in `pubspec_overrides.yaml` | Use absolute ones; the file is never committed |
 
 ## Release
 
-1. Open a `release:` PR that bumps `pubspec.yaml`, `macos/magic_device.podspec`, `skills/magic-device/SKILL.md`, the version placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml` and the `Version:` line above, and promotes `[Unreleased]` in `CHANGELOG.md`.
+1. Open a `release:` PR that bumps `pubspec.yaml`, `macos/magic_device.podspec`, `ios/magic_device.podspec`, `skills/magic-device/SKILL.md`, the version placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml` and the `Version:` line above, and promotes `[Unreleased]` in `CHANGELOG.md`.
 2. After it merges, tag the merge commit with the bare version (`git tag <version> && git push origin <version>`, no `v`). `publish.yml` runs from the tag; the pub.dev Admin tab holds repository `anilcancakir/magic_device`, tag pattern `{{version}}` and push events only.
 3. A failed `validate` is fixed forward: delete the tag (`git push --delete origin <tag>` and `git tag -d <tag>`), fix it on a PR and tag the new merge commit, because a re-run builds the same commit. If only `github-release` fails after pub.dev accepted the version, use "Re-run failed jobs" (never "Re-run all jobs", where `publish` is rejected as a duplicate) or run `gh release create <tag> --title <tag> --latest --verify-tag --notes-file <file>`.
 
