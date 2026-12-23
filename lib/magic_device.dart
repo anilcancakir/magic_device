@@ -6,6 +6,7 @@ library;
 // dependency just to name it.
 export 'package:battery_plus/battery_plus.dart' show BatteryState;
 
+export 'src/info/device_info.dart';
 export 'src/power/device_power.dart';
 export 'src/secure/secure_screen.dart';
 export 'src/television.dart';

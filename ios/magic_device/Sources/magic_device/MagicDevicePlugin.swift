@@ -14,6 +14,9 @@ import UIKit
 ///
 /// The window is looked up when the cover goes up rather than captured at
 /// registration, which can run before the view sits in a window.
+///
+/// Answers `describe` on `magic_device/info`, the channel `DeviceInfo` reads,
+/// too.
 public final class MagicDevicePlugin: NSObject, FlutterPlugin {
   /// Weak because the engine owns the registrar, and the registrar's channel
   /// owns this plugin.
@@ -43,6 +46,13 @@ public final class MagicDevicePlugin: NSObject, FlutterPlugin {
     )
     let instance = MagicDevicePlugin(registrar: registrar)
     registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.addMethodCallDelegate(
+      instance,
+      channel: FlutterMethodChannel(
+        name: "magic_device/info",
+        binaryMessenger: registrar.messenger()
+      )
+    )
     instance.observeActivity()
   }
 
@@ -56,6 +66,12 @@ public final class MagicDevicePlugin: NSObject, FlutterPlugin {
         showCover()
       }
       result(nil)
+
+    case "describe":
+      // From iOS 16 the name is the generic model unless the app holds the
+      // com.apple.developer.device-information.user-assigned-device-name
+      // entitlement.
+      result(["name": UIDevice.current.name, "model": UIDevice.current.model])
 
     default:
       result(FlutterMethodNotImplemented)

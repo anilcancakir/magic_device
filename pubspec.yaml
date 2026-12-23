@@ -51,6 +51,7 @@ dev_dependencies:
 flutter:
   plugin:
     platforms:
+      # DeviceInfo's name on all three; Dart answers it elsewhere.
       # DevicePower's television answer, from UiModeManager. Every other
       # platform answers false from Dart and never opens the channel.
       # SecureScreen's Android half too: FLAG_SECURE on the activity's window.

@@ -15,6 +15,9 @@ import FlutterMacOS
 /// only on a call this channel made, which keeps the Dart side correct either
 /// way. The will-pair lets a layout move with the animation rather than jump
 /// once it ends.
+///
+/// Answers `describe` on `magic_device/info`, the channel `DeviceInfo` reads,
+/// too.
 public final class MagicDevicePlugin: NSObject, FlutterPlugin {
   /// Weak because the engine owns the registrar, and the registrar's channel
   /// owns this plugin.
@@ -42,6 +45,13 @@ public final class MagicDevicePlugin: NSObject, FlutterPlugin {
     )
     let instance = MagicDevicePlugin(registrar: registrar, channel: channel)
     registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.addMethodCallDelegate(
+      instance,
+      channel: FlutterMethodChannel(
+        name: "magic_device/info",
+        binaryMessenger: registrar.messenger
+      )
+    )
     instance.observeFullScreen()
   }
 
@@ -63,6 +73,9 @@ public final class MagicDevicePlugin: NSObject, FlutterPlugin {
 
     case "isFullScreen":
       result(window?.styleMask.contains(.fullScreen) ?? false)
+
+    case "describe":
+      result(Host.current().localizedName.map { ["name": $0] })
 
     default:
       result(FlutterMethodNotImplemented)

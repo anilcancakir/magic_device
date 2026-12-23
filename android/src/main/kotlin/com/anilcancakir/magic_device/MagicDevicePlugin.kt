@@ -15,7 +15,8 @@ import io.flutter.plugin.common.MethodChannel
  * The UI mode type is the documented television check; the `leanback` feature
  * only makes an app installable on one.
  *
- * SecureScreen's half is [SecureWindow], which this hands the activity to.
+ * SecureScreen's half is [SecureWindow], which this hands the activity to, and
+ * DeviceInfo's is [DeviceDescription].
  */
 class MagicDevicePlugin :
     FlutterPlugin,
@@ -24,6 +25,8 @@ class MagicDevicePlugin :
     private lateinit var channel: MethodChannel
 
     private lateinit var secureChannel: MethodChannel
+
+    private lateinit var infoChannel: MethodChannel
 
     private lateinit var context: Context
 
@@ -35,6 +38,8 @@ class MagicDevicePlugin :
         channel.setMethodCallHandler(this)
         secureChannel = MethodChannel(binding.binaryMessenger, "magic_device/secure_screen")
         secureChannel.setMethodCallHandler(secureWindow)
+        infoChannel = MethodChannel(binding.binaryMessenger, "magic_device/info")
+        infoChannel.setMethodCallHandler(DeviceDescription(context))
     }
 
     override fun onMethodCall(
@@ -50,6 +55,7 @@ class MagicDevicePlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
         secureChannel.setMethodCallHandler(null)
+        infoChannel.setMethodCallHandler(null)
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) = secureWindow.attach(binding.activity)
