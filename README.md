@@ -31,7 +31,7 @@
 | Package | [`magic_device`](https://pub.dev/packages/magic_device) |
 | Install | `flutter pub add magic_device` |
 | Import | `package:magic_device/magic_device.dart` |
-| Entry points | `DevicePower` (mains power, viewer away), `isTelevision()` (television check), `WindowFullscreen` (macOS window state), `SecureScreen` (Android and iOS screen protection) |
+| Entry points | `DevicePower` (mains power, viewer away), `isTelevision()` (television check), `DeviceInfo` (a name for the device), `WindowFullscreen` (macOS window state), `SecureScreen` (Android and iOS screen protection) |
 | Platforms | `DevicePower` is Dart over `battery_plus`, plus a small Android plugin that tells it whether the device is a television; system-wide idle on native macOS and Windows only. `WindowFullscreen` is macOS only and reports `available == false` elsewhere. `SecureScreen` protects on Android and iOS (15.0 or later) and only builds its child elsewhere. The pubspec declares Android, iOS, Linux, macOS and Windows; a web build runs the same Dart code, but web is not declared, so the pub.dev page carries no web tag. |
 | Requires | Dart >=3.13, Flutter >=3.47 (the floors of `magic`) |
 | Dependencies | `battery_plus`, `flutter_inactive_timer`, `magic` (the tvOS check); `WindowFullscreen` and `SecureScreen` use the Flutter SDK only |
@@ -76,6 +76,27 @@ A batteryless Android TV reports `unknown`, which would read as not charging for
 ### Testing
 
 Every platform read except the app lifecycle is a constructor parameter: `batteryState`, `idleDuration`, `platform` and `television`. Drive the lifecycle through the test binding.
+
+## DeviceInfo
+
+A name a person recognises the device by, for a list of their devices or a hand-off from a phone to a television. No permission is needed.
+
+```dart
+import 'package:magic_device/magic_device.dart';
+
+final String name = await DeviceInfo.name();
+```
+
+| Platform | Answer |
+|----------|--------|
+| Android, Android TV | The name in the system settings, or the manufacturer and model (`Google Pixel 9`). |
+| iOS | `UIDevice.name`: from iOS 16 the generic model (`iPhone`), unless the app holds Apple's user-assigned device name entitlement. |
+| tvOS | `Apple TV`: the package has no tvOS plugin to read the name with. |
+| macOS | The computer name. |
+| Windows, Linux | The host name. |
+| Web | The browser with its system, from the user agent (`Chrome (macOS)`), or `Browser` when it is not known. |
+
+It is never empty: with nothing to read it answers the platform's own name (`Android`, `iOS`, `Mac`, `Windows`, `Linux`). **The name is personal data**, since people name a device after themselves: never log it, and send it only when a feature needs it. A test sets `DeviceInfo.debugNameOverride`.
 
 ## WindowFullscreen
 
@@ -135,6 +156,7 @@ Rules for an agent writing code against this package. Each one is a mistake the 
 | `await power.charging`, read `power.idle` synchronously | `charging` asks the platform; `idle` is cached after `start()`. |
 | Leave `television` at its default on Android TV; pass it only for another signal | The default asks `UiModeManager` and reuses a settled answer. A batteryless TV reports `unknown`, which would read as not charging forever. |
 | Call `isTelevision()` for a television check outside `DevicePower`; do not carry a host-side TV detector or channel | It is the one implementation behind `DevicePower`'s default, and a second `magic_device/television` reader would drift from it. In a `testWidgets` body pass a non-Android `platform:` or set `MagicPlatform.debugTvOSOverride = true`, or it waits on the Android channel. |
+| Never log `DeviceInfo.name()`, send it only when a feature needs it, and never use it as an identifier | It often holds its owner's name, and two devices can share one. |
 | Use `WindowFullscreen.instance`, add and remove a listener, never `dispose()` it, and gate the control on `available` | The channel takes one handler, and disposing the shared instance leaves every other reader on a disposed notifier. Non-macOS platforms send nothing. |
 | Wrap the sensitive screen itself in `SecureScreen`, not the app; do not add your own `FLAG_SECURE` channel or blur overlay | It follows the route by itself, and the protection covers the whole window while that screen shows. |
 | Never promise that `SecureScreen` blocks a screenshot or a recording on iOS | iOS has no way to refuse one; the widget hides the app switcher preview only. |
@@ -146,7 +168,7 @@ Rules for an agent writing code against this package. Each one is a mistake the 
 
 ## Links
 
-- [Documentation](https://anilcancakir.com/magic/docs/device/getting-started/installation): installation, `DevicePower`, `WindowFullscreen`, `SecureScreen` and testing
+- [Documentation](https://anilcancakir.com/magic/docs/device/getting-started/installation): installation, `DevicePower`, `DeviceInfo`, `WindowFullscreen`, `SecureScreen` and testing
 - [API reference](https://pub.dev/documentation/magic_device/latest/)
 - [llms.txt](llms.txt) and the [agent skill](skills/magic-device/SKILL.md) for AI coding agents: `npx skills add anilcancakir/magic_device`
 - [Changelog](CHANGELOG.md)

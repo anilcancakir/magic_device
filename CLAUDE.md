@@ -22,6 +22,12 @@ Device signals for Flutter apps and the Magic Framework: mains power and viewer-
 lib/
 ├── magic_device.dart     # Barrel export, the only public API
 └── src/
+    ├── info/             # DeviceInfo.name(): personal data, never logged
+    │   ├── device_info.dart      # The `magic_device/info` channel on Android, iOS and macOS, and every fallback
+    │   ├── browser_name.dart     # The web answer, parsed from a user agent
+    │   ├── system_name.dart      # Conditional export: the host name, or the web arm when dart:js_interop exists
+    │   ├── system_name_io.dart
+    │   └── system_name_web.dart
     ├── power/            # DevicePower: mains power and viewer-away signals
     │   ├── device_power.dart
     │   ├── android_television.dart  # Cached read of the `magic_device/television` channel; false without the plugin
@@ -34,15 +40,15 @@ lib/
     └── window/           # WindowFullscreen: macOS window fullscreen state and toggle
         └── window_fullscreen.dart  # One shared instance over the `magic_device/window` channel
 
-macos/                    # The macOS plugin, WindowFullscreen's native half
+macos/                    # The macOS plugin, WindowFullscreen's native half and DeviceInfo's
 ├── magic_device.podspec  # CocoaPods
 └── magic_device/
     ├── Package.swift     # Swift Package Manager
     └── Sources/magic_device/MagicDevicePlugin.swift  # Finds the window holding the Flutter view on each call
 
-ios/                      # The iOS plugin, SecureScreen's cover; same layout as macos/ (podspec, Package.swift, MagicDevicePlugin.swift)
+ios/                      # The iOS plugin, SecureScreen's cover and DeviceInfo's name; same layout as macos/ (podspec, Package.swift, MagicDevicePlugin.swift)
 
-android/                  # The Android plugin: DevicePower's television signal (Kotlin MagicDevicePlugin, UiModeManager) and SecureScreen's FLAG_SECURE (SecureWindow)
+android/                  # The Android plugin: DevicePower's television signal (Kotlin MagicDevicePlugin, UiModeManager), SecureScreen's FLAG_SECURE (SecureWindow) and DeviceInfo's name (DeviceDescription)
 
 example/                  # macOS app: toggles the window, logs each notification and opens a secure page
 doc/                      # User docs, published by the docs site: getting-started/, basics/, guides/
@@ -78,6 +84,7 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 - Inject every platform read through the `DevicePower` constructor (`batteryState`, `idleDuration`, `platform`, `television`); no mocking library
 - `WindowFullscreen` tests stand a fake window on `magic_device/window` through `TestDefaultBinaryMessengerBinding`, and call `WindowFullscreen.resetInstance()` in `tearDown`
 - `SecureScreen` tests record `setSecure` on `magic_device/secure_screen` and call `SecureScreen.resetProtection()` in `tearDown`; `flutter_test` runs as Android, so the channel is open without an override
+- `DeviceInfo` tests answer `describe` on `magic_device/info`; a host's test sets `DeviceInfo.debugNameOverride`. Reset it in `tearDown`
 - Tests mirror `lib/src/` structure in `test/`
 - Import from `package:magic_device/src/...` in tests, not the barrel
 
@@ -95,6 +102,7 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 | Clearing `FLAG_SECURE` whenever Dart lets go | `SecureWindow` clears only a flag it added, so a host that sets it before the engine attaches keeps it. One set after the plugin added its own is cleared with it |
 | Blurring the window on iOS | The cover is the app's launch screen on an opaque backing; a blur can be read through |
 | Calling `UIStoryboard(name:)` on `UILaunchStoryboardName` unchecked | The key may name a xib, and UIKit raises on a missing storyboard; look the `storyboardc` up first |
+| Composing a device name in Kotlin or Swift | The native halves send what they read (`name`, `manufacturer`, `model`); `DeviceInfo` picks and falls back in Dart, where it is tested |
 | Relative paths in `pubspec_overrides.yaml` | Use absolute ones; the file is never committed |
 
 ## Release

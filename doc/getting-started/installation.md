@@ -39,7 +39,8 @@ The barrel is the only import; everything under `src/` is private. `BatteryState
 - No service provider, config file, facade or CLI command. The package depends on `magic` only for `MagicPlatform.isTvOS`, so nothing of the framework needs installing or bootstrapping. Construct the classes where you need them: a controller, a provider's `boot()` or a background job.
 - No `plugin:install` step.
 - No Runner edit. The package's macOS plugin registers the `magic_device/window` channel itself, so the host's `MainFlutterWindow.swift` stays Flutter's stock one.
-- No `MainActivity` or `AppDelegate` edit. The package's Android plugin registers the `magic_device/television` channel itself, and the Android and iOS plugins register `magic_device/secure_screen`.
+- No `MainActivity` or `AppDelegate` edit. The package's Android plugin registers the `magic_device/television` channel itself, the Android and iOS plugins register `magic_device/secure_screen`, and all three plugins register `magic_device/info`.
+- No permission. `DeviceInfo.name()` reads only what the platform gives every app.
 
 <a name="verify"></a>
 ## Verify
@@ -71,6 +72,7 @@ On a laptop on battery this prints `on mains: false`. `fullscreen available` is 
 | `DevicePower.charging` on tvOS | `true` without reading the battery or opening a channel: `MagicPlatform.isTvOS` is asked before the platform, because tvOS reports itself as iOS. |
 | `DevicePower.idle` on native macOS and Windows | The system-wide last-input clock. |
 | `DevicePower.idle` everywhere else, web included | The app lifecycle: idle whenever the app is not in front. |
+| `DeviceInfo.name()` | The package's plugin on Android, iOS and macOS, the host name on Windows and Linux, the user agent on the web, and `Apple TV` on tvOS. |
 | `WindowFullscreen` | macOS only. `available` is `false` elsewhere and `toggle()` sends nothing. |
 | `SecureScreen` | Android (`FLAG_SECURE`) and iOS (the launch screen as a cover while the app is not active). Everywhere else it only builds its child. |
 
@@ -78,6 +80,7 @@ On a laptop on battery this prints `on mains: false`. `fullscreen available` is 
 ## Related Documentation
 
 - [DevicePower](../basics/device-power.md): mains power and viewer idle.
+- [DeviceInfo](../basics/device-info.md): a name for the device.
 - [WindowFullscreen](../basics/window-fullscreen.md): the macOS window state and its toggle.
 - [SecureScreen](../basics/secure-screen.md): keeping a sensitive screen out of the app switcher.
 - [Testing](../guides/testing.md): injecting every platform read.
