@@ -8,7 +8,9 @@ import UIKit
 /// the moment before the app switcher takes its picture: while protected, the
 /// window is covered from the app stopping being active until it is active
 /// again. The two application notifications are posted in a scene-based host
-/// and in an app-delegate one alike.
+/// and in an app-delegate one alike. They speak for the app as a whole, so a
+/// host with several windows, where one can leave while another stays active,
+/// is not supported.
 ///
 /// The window is looked up when the cover goes up rather than captured at
 /// registration, which can run before the view sits in a window.
@@ -104,8 +106,9 @@ public final class MagicDevicePlugin: NSObject, FlutterPlugin {
     let cover = UIView(frame: frame)
     cover.backgroundColor = .systemBackground
     cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    // Above a view the host adds or presents while the cover is up.
-    cover.layer.zPosition = .greatestFiniteMagnitude
+    // Above a view the host adds or presents while the cover is up. Core
+    // Animation takes a Float's range here, not a CGFloat's.
+    cover.layer.zPosition = CGFloat(Float.greatestFiniteMagnitude)
 
     if let launchScreen = launchScreen() {
       launchScreen.frame = cover.bounds
