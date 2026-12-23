@@ -194,6 +194,7 @@ void main() {
     expect(sent, [true]);
 
     await tester.pumpWidget(const SizedBox());
+    await tester.pump(); // off goes out a frame after the screen is gone
     expect(sent, [true, false]);
   });
 }

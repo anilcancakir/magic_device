@@ -119,7 +119,7 @@ SecureScreen(child: OtpView())
 | Platform | While the screen is showing |
 |----------|-----------------------------|
 | Android | `FLAG_SECURE` on the activity's window: blank in the app switcher, and no screenshot or recording. |
-| iOS | The app's launch screen covers the window from the moment the app stops being active until it is active again. iOS cannot block a screenshot or a recording. |
+| iOS | The app's launch screen covers the window from the moment the app stops being active until it is active again. iOS cannot block a screenshot or a recording, and an iPad app with several windows is not supported. |
 | Everywhere else | Builds the child, nothing more. |
 
 There is nothing to switch off. A page that an opaque route covers lets go and takes the protection back as that route starts to leave, a page behind a dialog or a sheet stays protected, and overlapping secure screens keep it on until the last lets go.
@@ -137,7 +137,7 @@ Rules for an agent writing code against this package. Each one is a mistake the 
 | Call `isTelevision()` for a television check outside `DevicePower`; do not carry a host-side TV detector or channel | It is the one implementation behind `DevicePower`'s default, and a second `magic_device/television` reader would drift from it. In a `testWidgets` body pass a non-Android `platform:` or set `MagicPlatform.debugTvOSOverride = true`, or it waits on the Android channel. |
 | Use `WindowFullscreen.instance`, add and remove a listener, never `dispose()` it, and gate the control on `available` | The channel takes one handler, and disposing the shared instance leaves every other reader on a disposed notifier. Non-macOS platforms send nothing. |
 | Wrap the sensitive screen itself in `SecureScreen`, not the app; do not add your own `FLAG_SECURE` channel or blur overlay | It follows the route by itself, and the protection covers the whole window while that screen shows. |
-| Never promise that `SecureScreen` blocks a screenshot on iOS | iOS has no way to refuse one; the widget hides the app switcher preview only. |
+| Never promise that `SecureScreen` blocks a screenshot or a recording on iOS | iOS has no way to refuse one; the widget hides the app switcher preview only. |
 | Call `WindowFullscreen.resetInstance()` in `tearDown`; inject the four `DevicePower` readers in tests | No mocking library is needed. |
 
 ## Dependencies

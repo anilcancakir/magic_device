@@ -49,10 +49,11 @@ import 'package:magic_device/magic_device.dart';
 
 1. Wrap the sensitive screen itself (`SecureScreen(child: OtpView())`), not the app: the protection covers the whole window for as long as that screen shows. There is no imperative on or off, and nothing to configure.
 2. It is held while the widget is mounted and its `TickerMode` is enabled. A page an opaque route covers lets go and takes it back as that route starts to leave; a page behind a dialog or a sheet stays protected. Overlapping screens share one protection until the last lets go.
-3. A screen hidden without a navigator holds the protection until its `TickerMode` is off: wrap it in `TickerMode(enabled: selected)`. `IndexedStack`, `Offstage` and a tab a `PageView` keeps alive leave the ticker mode on.
-4. On Android it is `FLAG_SECURE`: blank in the app switcher, no screenshot, no recording. A flag the host set itself is never cleared. Do not add your own channel for it.
-5. On iOS the app's launch screen covers the window while the app is not active, so it also shows behind Control Centre and a system prompt. iOS cannot block a screenshot or a recording: never tell the user it does.
+3. A screen hidden without a navigator holds the protection until its `TickerMode` is off: wrap it in `TickerMode(enabled: selected)`. `IndexedStack`, `Offstage` and a tab a `PageView` keeps alive leave the ticker mode on. The reverse is a leak: a page still visible under `TickerMode(enabled: false)` is not protected, so pause animations with a `TickerMode` inside the `SecureScreen`.
+4. On Android it is `FLAG_SECURE`: blank in the app switcher, no screenshot, no recording. The first frame can be drawn before the window has taken the flag. Do not add your own channel for it. A flag the host set before (in `onCreate`) is never cleared, but one it sets after the plugin did can be, and the flag is counted per Flutter engine, so two engines in one activity can lose it.
+5. On iOS the app's launch screen covers the window while the app is not active, so it also shows behind Control Centre and a system prompt. iOS cannot block a screenshot or a recording, and the widget does not react to one that is running: never tell the user it does. The cover does not hide the system keyboard, and an iPad app with several windows is not supported.
 6. Everywhere else, web and desktop included, it only builds its child, so no platform check is needed around it.
+7. After a hot restart on a secure page the native protection stays on until another `SecureScreen` opens and closes. Debug only, not a bug to fix in the app.
 
 ## Recipes
 
@@ -137,4 +138,4 @@ For the lifecycle path (any platform but native macOS and Windows), call `TestWi
 
 For `WindowFullscreen`, set `debugDefaultTargetPlatformOverride = TargetPlatform.macOS` in `setUp` and stand a fake window on the `magic_device/window` channel through `TestDefaultBinaryMessengerBinding`, because the first use of `instance` on macOS reads the window over that channel. In `tearDown` call `WindowFullscreen.resetInstance()` first, then clear the mock handler, then set the override back to null; the other order leaves the channel handler installed. Inside `testWidgets` end the body with `resetInstance()` and `debugDefaultTargetPlatformOverride = null` instead, because the binding checks the override before `tearDown` runs.
 
-A view wrapped in `SecureScreen` needs nothing in a widget test: without the plugin it stays quiet. To assert the protection, record `setSecure` (a `bool`) on the `magic_device/secure_screen` channel, which is open under `flutter_test`'s default platform, and call `SecureScreen.resetProtection()` in `tearDown`.
+A view wrapped in `SecureScreen` needs nothing in a widget test: without the plugin it stays quiet. To assert the protection, record `setSecure` (a `bool`) on the `magic_device/secure_screen` channel, which is open under `flutter_test`'s default platform, and call `SecureScreen.resetProtection()` in `tearDown`. `true` is sent as the screen is built; `false` goes out a frame after it is gone, so `pump()` once more before expecting it.
