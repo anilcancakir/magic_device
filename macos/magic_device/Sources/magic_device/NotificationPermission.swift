@@ -31,17 +31,23 @@ enum NotificationPermission {
     }
   }
 
+  /// Answers the state read after the request rather than what the request
+  /// said: not granted can mean that nothing was decided, and a refusal can
+  /// come as an error (`UNError.notificationsNotAllowed` on macOS). An error
+  /// that left the state undecided is a request that failed.
   private static func request(_ result: @escaping FlutterResult) {
-    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, error in
-      guard let error = error else {
-        // Not granted can also mean that nothing was decided, so the state is
-        // read rather than concluded.
-        answerStatus(result)
-        return
-      }
+    let center = UNUserNotificationCenter.current()
 
-      DispatchQueue.main.async {
-        result(FlutterError(code: "request_failed", message: error.localizedDescription, details: nil))
+    center.requestAuthorization(options: [.alert, .badge, .sound]) { _, error in
+      center.getNotificationSettings { settings in
+        let answer: Any
+        if let error = error, settings.authorizationStatus == .notDetermined {
+          answer = FlutterError(code: "request_failed", message: error.localizedDescription, details: nil)
+        } else {
+          answer = name(of: settings.authorizationStatus)
+        }
+
+        DispatchQueue.main.async { result(answer) }
       }
     }
   }
