@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:magic_device/magic_device.dart';
 
 void main() => runApp(const ExampleApp());
@@ -66,6 +67,21 @@ class _ExampleAppState extends State<ExampleApp> {
     return _fullscreen.active ? 'didEnterFullScreen' : 'didExitFullScreen';
   }
 
+  /// Asks for the notification permission, or opens its settings once the
+  /// system will not ask again, and logs the answer.
+  Future<void> _allowNotifications() async {
+    try {
+      final bool allowed = await NotificationPermission.allow();
+      if (!mounted) return;
+
+      setState(() => _log.add('notifications allowed: $allowed'));
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+
+      setState(() => _log.add('notifications not asked: $error'));
+    }
+  }
+
   Future<void> _toggle() async {
     try {
       await _fullscreen.toggle();
@@ -105,6 +121,11 @@ class _ExampleAppState extends State<ExampleApp> {
                   ),
                   child: const Text('Open a secure page'),
                 ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: _allowNotifications,
+                child: const Text('Allow notifications'),
               ),
               const SizedBox(height: 16),
               Expanded(
