@@ -15,8 +15,9 @@ import io.flutter.plugin.common.MethodChannel
  * The UI mode type is the documented television check; the `leanback` feature
  * only makes an app installable on one.
  *
- * SecureScreen's half is [SecureWindow], which this hands the activity to, and
- * DeviceInfo's is [DeviceDescription].
+ * SecureScreen's half is [SecureWindow] and NotificationPermission's is
+ * [NotificationPermission]; this hands both the activity. DeviceInfo's is
+ * [DeviceDescription].
  */
 class MagicDevicePlugin :
     FlutterPlugin,
@@ -28,7 +29,11 @@ class MagicDevicePlugin :
 
     private lateinit var infoChannel: MethodChannel
 
+    private lateinit var notificationChannel: MethodChannel
+
     private lateinit var context: Context
+
+    private lateinit var notificationPermission: NotificationPermission
 
     private val secureWindow = SecureWindow()
 
@@ -40,6 +45,9 @@ class MagicDevicePlugin :
         secureChannel.setMethodCallHandler(secureWindow)
         infoChannel = MethodChannel(binding.binaryMessenger, "magic_device/info")
         infoChannel.setMethodCallHandler(DeviceDescription(context))
+        notificationPermission = NotificationPermission(context)
+        notificationChannel = MethodChannel(binding.binaryMessenger, "magic_device/notification_permission")
+        notificationChannel.setMethodCallHandler(notificationPermission)
     }
 
     override fun onMethodCall(
@@ -56,16 +64,28 @@ class MagicDevicePlugin :
         channel.setMethodCallHandler(null)
         secureChannel.setMethodCallHandler(null)
         infoChannel.setMethodCallHandler(null)
+        notificationChannel.setMethodCallHandler(null)
+        // An engine destroyed in a configuration change never hears that its
+        // activity is gone for good.
+        notificationPermission.detach()
     }
 
-    override fun onAttachedToActivity(binding: ActivityPluginBinding) = secureWindow.attach(binding.activity)
-
-    override fun onDetachedFromActivityForConfigChanges() = secureWindow.detach()
-
-    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) =
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         secureWindow.attach(binding.activity)
+        notificationPermission.attach(binding)
+    }
 
-    override fun onDetachedFromActivity() = secureWindow.detach()
+    override fun onDetachedFromActivityForConfigChanges() {
+        secureWindow.detach()
+        notificationPermission.detachForConfigChange()
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
+
+    override fun onDetachedFromActivity() {
+        secureWindow.detach()
+        notificationPermission.detach()
+    }
 
     private fun isTelevision(): Boolean {
         val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
