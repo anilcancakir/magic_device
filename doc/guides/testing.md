@@ -1,6 +1,6 @@
 # Testing
 
-Test code that depends on `DevicePower`, `isTelevision()`, `DeviceInfo`, `WindowFullscreen` and `SecureScreen` without a device, a plugin or a mocking library.
+Test code that depends on `DevicePower`, `isTelevision()`, `DeviceInfo`, `WindowFullscreen`, `SecureScreen` and `NotificationPermission` without a device, a plugin or a mocking library.
 
 - [DevicePower](#devicepower)
 - [isTelevision](#istelevision)
@@ -8,6 +8,7 @@ Test code that depends on `DevicePower`, `isTelevision()`, `DeviceInfo`, `Window
 - [Lifecycle](#lifecycle)
 - [WindowFullscreen](#windowfullscreen)
 - [SecureScreen](#securescreen)
+- [NotificationPermission](#notificationpermission)
 - [Related Documentation](#related-documentation)
 
 <a name="devicepower"></a>
@@ -225,6 +226,42 @@ void main() {
 
 `flutter_test` runs as Android by default, so the channel is open without a platform override. `resetProtection()` forgets every holder and sends nothing, so one test's screen never counts in the next.
 
+<a name="notificationpermission"></a>
+## NotificationPermission
+
+Set `NotificationPermission.debugStatusOverride`. It fixes `status()`, `blocked()` and `allow()` on every platform without the channel, where a bare call waits for ever in a `testWidgets` body. `allow()` shows nothing and answers whether the override is `allowed`, so set what the person chooses before the tap:
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic_device/magic_device.dart';
+
+void main() {
+  tearDown(() => NotificationPermission.debugStatusOverride = null);
+
+  testWidgets('the tap turns notifications on', (WidgetTester tester) async {
+    NotificationPermission.debugStatusOverride =
+        NotificationPermissionStatus.askable;
+    expect(await NotificationPermission.blocked(), isTrue);
+
+    bool? allowed;
+    await tester.pumpWidget(
+      GestureDetector(
+        onTap: () async => allowed = await NotificationPermission.allow(),
+        child: const Text('Turn on', textDirection: TextDirection.ltr),
+      ),
+    );
+
+    NotificationPermission.debugStatusOverride =
+        NotificationPermissionStatus.allowed;
+    await tester.tap(find.text('Turn on'));
+    await tester.pump();
+
+    expect(allowed, isTrue);
+  });
+}
+```
+
 <a name="related-documentation"></a>
 ## Related Documentation
 
@@ -232,3 +269,4 @@ void main() {
 - [DeviceInfo](../basics/device-info.md): what each platform answers.
 - [WindowFullscreen](../basics/window-fullscreen.md): the state the notifications drive.
 - [SecureScreen](../basics/secure-screen.md): when the protection is held.
+- [NotificationPermission](../basics/notification-permission.md): what each status means.

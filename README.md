@@ -7,7 +7,7 @@
 <p align="center">
   <strong>Know when it is safe to run the heavy job.</strong><br/>
   Whether the device is on mains power, whether the viewer is away, and whether the macOS window is fullscreen.<br/>
-  And a widget that keeps a sensitive screen out of the app switcher. One import, no setup.
+  And a widget that keeps a sensitive screen out of the app switcher, and one call that asks for the notification permission. One import.
 </p>
 
 <p align="center">
@@ -31,10 +31,10 @@
 | Package | [`magic_device`](https://pub.dev/packages/magic_device) |
 | Install | `flutter pub add magic_device` |
 | Import | `package:magic_device/magic_device.dart` |
-| Entry points | `DevicePower` (mains power, viewer away), `isTelevision()` (television check), `DeviceInfo` (a name for the device), `WindowFullscreen` (macOS window state), `SecureScreen` (Android and iOS screen protection) |
+| Entry points | `DevicePower` (mains power, viewer away), `isTelevision()` (television check), `DeviceInfo` (a name for the device), `WindowFullscreen` (macOS window state), `SecureScreen` (Android and iOS screen protection), `NotificationPermission` (the notification permission on Android, iOS and macOS) |
 | Platforms | `DevicePower` is Dart over `battery_plus`, plus a small Android plugin that tells it whether the device is a television; system-wide idle on native macOS and Windows only. `DeviceInfo` answers on every platform, desktop and web included. `WindowFullscreen` is macOS only and reports `available == false` elsewhere. `SecureScreen` protects on Android and iOS (15.0 or later) and only builds its child elsewhere. The pubspec declares Android, iOS, Linux, macOS and Windows; a web build runs the same Dart code, but web is not declared, so the pub.dev page carries no web tag. |
 | Requires | Dart >=3.13, Flutter >=3.47 (the floors of `magic`) |
-| Dependencies | `battery_plus`, `flutter_inactive_timer`, `magic` (the tvOS check); `WindowFullscreen` and `SecureScreen` use the Flutter SDK only |
+| Dependencies | `battery_plus`, `flutter_inactive_timer`, `magic` (the tvOS check); `WindowFullscreen` and `SecureScreen` use the Flutter SDK only, and `NotificationPermission` brings no permission package |
 | License | MIT |
 
 ## Install
@@ -43,7 +43,7 @@
 flutter pub add magic_device
 ```
 
-`DevicePower` needs no setup: its Android plugin registers itself, so `MainActivity` stays untouched. `WindowFullscreen` registers its own macOS plugin, so a macOS host needs no edit to its Runner either, and `SecureScreen` finds the activity or the window by itself.
+`DevicePower` needs no setup: its Android plugin registers itself, so `MainActivity` stays untouched. `WindowFullscreen` registers its own macOS plugin, so a macOS host needs no edit to its Runner either, and `SecureScreen` finds the activity or the window by itself. Only `NotificationPermission` needs something, and only on Android: [one line in the app's manifest](#notificationpermission).
 
 ## DevicePower
 
@@ -145,6 +145,32 @@ SecureScreen(child: OtpView())
 
 There is nothing to switch off. A page that an opaque route covers lets go and takes the protection back as that route starts to leave, a page behind a dialog or a sheet stays protected, and overlapping secure screens keep it on until the last lets go.
 
+## NotificationPermission
+
+Read the system's notification permission and ask for it, without a push service.
+
+```dart
+import 'package:magic_device/magic_device.dart';
+
+if (await NotificationPermission.blocked()) {
+  final bool allowed = await NotificationPermission.allow();
+}
+```
+
+An Android app declares the permission in its own `AndroidManifest.xml`; the package does not, so an app that never asks does not carry it:
+
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+```
+
+| Call | Answer |
+|------|--------|
+| `status()` | `allowed`, `askable` (off, and the system still shows its dialog) or `refused` (off, and only the settings turn it on). |
+| `blocked()` | Whether the system keeps notifications off, also when it was never asked. |
+| `allow()` | Whether notifications are allowed now. It shows the system's dialog once; refused for good before the call, it opens the app's notification settings and reads the state again when the app is back. |
+
+Windows, Linux, tvOS and the web have nothing to ask here: `blocked()` is false, and a browser's own permission is not read. Below Android 13 there is no dialog, so the status is `allowed` or `refused`. A test sets `NotificationPermission.debugStatusOverride`.
+
 ## For AI coding agents
 
 Rules for an agent writing code against this package. Each one is a mistake the maintainers already made once.
@@ -160,6 +186,7 @@ Rules for an agent writing code against this package. Each one is a mistake the 
 | Use `WindowFullscreen.instance`, add and remove a listener, never `dispose()` it, and gate the control on `available` | The channel takes one handler, and disposing the shared instance leaves every other reader on a disposed notifier. Non-macOS platforms send nothing. |
 | Wrap the sensitive screen itself in `SecureScreen`, not the app; do not add your own `FLAG_SECURE` channel or blur overlay | It follows the route by itself, and the protection covers the whole window while that screen shows. |
 | Never promise that `SecureScreen` blocks a screenshot or a recording on iOS | iOS has no way to refuse one; the widget hides the app switcher preview only. |
+| Declare `POST_NOTIFICATIONS` in the Android app, call `NotificationPermission.allow()` from a tap, and add no settings button behind its `false` | Without the line Android 13 keeps notifications off, the system asks only once or twice, and the next `allow()` opens the settings by itself. |
 | Call `WindowFullscreen.resetInstance()` in `tearDown`; inject the four `DevicePower` readers in tests | No mocking library is needed. |
 
 ## Dependencies
@@ -168,7 +195,7 @@ Rules for an agent writing code against this package. Each one is a mistake the 
 
 ## Links
 
-- [Documentation](https://anilcancakir.com/magic/docs/device/getting-started/installation): installation, `DevicePower`, `DeviceInfo`, `WindowFullscreen`, `SecureScreen` and testing
+- [Documentation](https://anilcancakir.com/magic/docs/device/getting-started/installation): installation, `DevicePower`, `DeviceInfo`, `WindowFullscreen`, `SecureScreen`, `NotificationPermission` and testing
 - [API reference](https://pub.dev/documentation/magic_device/latest/)
 - [llms.txt](llms.txt) and the [agent skill](skills/magic-device/SKILL.md) for AI coding agents: `npx skills add anilcancakir/magic_device`
 - [Changelog](CHANGELOG.md)

@@ -2,7 +2,7 @@
 
 # Magic Device Plugin
 
-Device signals for Flutter apps and the Magic Framework: mains power and viewer-away (`DevicePower`, Dart plus a small Android plugin that reads the television mode), the television check itself (`isTelevision()`, Android TV and Apple TV), the macOS window fullscreen state (`WindowFullscreen`, backed by this package's own macOS plugin, `MagicDevicePlugin`) and a widget that keeps a sensitive screen out of the app switcher (`SecureScreen`, backed by the Android and iOS plugins). `DeviceInfo.name()` names the device on every platform: the Android, iOS and macOS plugins, the host name on Windows and Linux, the user agent on the web.
+Device signals for Flutter apps and the Magic Framework: mains power and viewer-away (`DevicePower`, Dart plus a small Android plugin that reads the television mode), the television check itself (`isTelevision()`, Android TV and Apple TV), the macOS window fullscreen state (`WindowFullscreen`, backed by this package's own macOS plugin, `MagicDevicePlugin`) and a widget that keeps a sensitive screen out of the app switcher (`SecureScreen`, backed by the Android and iOS plugins). `DeviceInfo.name()` names the device on every platform: the Android, iOS and macOS plugins, the host name on Windows and Linux, the user agent on the web. `NotificationPermission` reads and asks for the system's notification permission on Android, iOS and macOS.
 
 **Version:** 1.3.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0
 
@@ -28,6 +28,9 @@ lib/
     │   ├── system_name.dart      # Conditional export: the host name, or the web arm when dart:js_interop exists
     │   ├── system_name_io.dart
     │   └── system_name_web.dart
+    ├── notifications/    # NotificationPermission: read it, ask for it, or open the settings
+    │   ├── notification_permission.dart         # The rule of allow() over the `magic_device/notification_permission` channel
+    │   └── notification_permission_status.dart  # allowed, askable, refused: the names the native halves send
     ├── power/            # DevicePower: mains power and viewer-away signals
     │   ├── device_power.dart
     │   ├── android_television.dart  # Cached read of the `magic_device/television` channel; false without the plugin
@@ -40,17 +43,19 @@ lib/
     └── window/           # WindowFullscreen: macOS window fullscreen state and toggle
         └── window_fullscreen.dart  # One shared instance over the `magic_device/window` channel
 
-macos/                    # The macOS plugin, WindowFullscreen's native half and DeviceInfo's
+macos/                    # The macOS plugin, WindowFullscreen's native half, DeviceInfo's and NotificationPermission's
 ├── magic_device.podspec  # CocoaPods
 └── magic_device/
     ├── Package.swift     # Swift Package Manager
-    └── Sources/magic_device/MagicDevicePlugin.swift  # Finds the window holding the Flutter view on each call
+    └── Sources/magic_device/
+        ├── MagicDevicePlugin.swift       # Finds the window holding the Flutter view on each call
+        └── NotificationPermission.swift  # UNUserNotificationCenter
 
-ios/                      # The iOS plugin, SecureScreen's cover and DeviceInfo's name; same layout as macos/ (podspec, Package.swift, MagicDevicePlugin.swift)
+ios/                      # The iOS plugin, SecureScreen's cover, DeviceInfo's name and NotificationPermission; same layout as macos/ (podspec, Package.swift, both Swift files)
 
-android/                  # The Android plugin: DevicePower's television signal (Kotlin MagicDevicePlugin, UiModeManager), SecureScreen's FLAG_SECURE (SecureWindow) and DeviceInfo's name (DeviceDescription)
+android/                  # The Android plugin: DevicePower's television signal (Kotlin MagicDevicePlugin, UiModeManager), SecureScreen's FLAG_SECURE (SecureWindow), DeviceInfo's name (DeviceDescription) and NotificationPermission
 
-example/                  # macOS app: toggles the window, logs each notification and opens a secure page
+example/                  # macOS app: toggles the window, logs each notification, opens a secure page and asks for the notification permission
 doc/                      # User docs, published by the docs site: getting-started/, basics/, guides/
 skills/magic-device/      # Agent skill, installed with `npx skills add anilcancakir/magic_device`
 tool/check-docs.py        # Offline docs gate, run by docs-link-check.yml
@@ -85,6 +90,7 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 - `WindowFullscreen` tests stand a fake window on `magic_device/window` through `TestDefaultBinaryMessengerBinding`, and call `WindowFullscreen.resetInstance()` in `tearDown`
 - `SecureScreen` tests record `setSecure` on `magic_device/secure_screen` and call `SecureScreen.resetProtection()` in `tearDown`; `flutter_test` runs as Android, so the channel is open without an override
 - `DeviceInfo` tests answer `describe` on `magic_device/info`; a host's test sets `DeviceInfo.debugNameOverride`. Reset it in `tearDown`
+- `NotificationPermission` tests answer `status`, `request` and `openSettings` on `magic_device/notification_permission` and drive the return from the settings through the app lifecycle; a host's test sets `NotificationPermission.debugStatusOverride`. Reset it in `tearDown`
 - Tests mirror `lib/src/` structure in `test/`
 - Import from `package:magic_device/src/...` in tests, not the barrel
 
@@ -103,6 +109,9 @@ Every feature, fix, or refactor must go through the red-green-refactor cycle:
 | Blurring the window on iOS | The cover is the app's launch screen on an opaque backing; a blur can be read through |
 | Calling `UIStoryboard(name:)` on `UILaunchStoryboardName` unchecked | The key may name a xib, and UIKit raises on a missing storyboard; look the `storyboardc` up first |
 | Composing a device name in Kotlin or Swift | The native halves send what they read (`name`, `manufacturer`, `model`); `DeviceInfo` picks and falls back in Dart, where it is tested |
+| Declaring `POST_NOTIFICATIONS` in `android/src/main/AndroidManifest.xml` | It merges into every app that depends on the package. The app declares it, and `status` answers `permission_not_declared` without it |
+| Taking a false `shouldShowRequestPermissionRationale` for "refused for good" | It is false when never asked too, so `NotificationPermission.kt` remembers a refusal, stamped with the installation's time because a backup restores preferences where nobody was asked |
+| Answering a waiting `allow()` when the activity goes for a configuration change | The dialog stays up and the recreated activity gets the result. Only `onDetachedFromActivity` and `onDetachedFromEngine` settle it |
 | Relative paths in `pubspec_overrides.yaml` | Use absolute ones; the file is never committed |
 
 ## Release

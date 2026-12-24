@@ -3,8 +3,8 @@ Pod::Spec.new do |s|
   s.version          = '1.3.0'
   s.summary          = 'Device signals for Flutter: the iOS secure screen and device name channels.'
   s.description      = <<-DESC
-Answers the magic_device/secure_screen channel for the window that holds the Flutter view, and
-magic_device/info with the device's name.
+Answers the magic_device/secure_screen channel for the window that holds the Flutter view,
+magic_device/info with the device's name, and magic_device/notification_permission.
                        DESC
   s.homepage         = 'https://anilcancakir.com/magic/device'
   s.license          = { :file => '../LICENSE' }
