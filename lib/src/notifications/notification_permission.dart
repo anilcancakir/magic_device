@@ -91,6 +91,9 @@ abstract final class NotificationPermission {
   /// is back in front, however long that takes, or after [settingsTimeout] when
   /// the settings never took its place. False at once when they do not open.
   ///
+  /// macOS asks with a banner the person can leave waiting in Notification
+  /// Center, so the answer can stay out for as long: hold no spinner on it.
+  ///
   /// Calls that overlap share one dialog, or one visit to the settings, and its
   /// answer.
   static Future<bool> allow() async {

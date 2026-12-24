@@ -42,7 +42,7 @@ Future<bool> turnOnReminders() async {
 |:-------------------------------|:--------|
 | `allowed` | On. Provisional and ephemeral authorisation on iOS count. |
 | `askable` | Off, and the system still shows its dialog: never asked, or on Android turned down once or switched off in the settings. |
-| `refused` | Off, and only the settings turn it on. |
+| `refused` | Off, and only the settings turn it on. Android has [exceptions](#what-each-platform-answers), such as a first dialog swiped away. |
 
 Every call reads the system again, so a change made in the settings is in the next answer.
 
@@ -74,7 +74,7 @@ The visit to the settings has no time limit: the future completes when the perso
 
 Calls that overlap share one dialog, or one visit, and its answer.
 
-On iOS and macOS the dialog asks for alerts, badges and sounds.
+On iOS and macOS the request is for alerts, badges and sounds. macOS asks with a banner, not a modal dialog. The person can ignore it and the question then waits in Notification Center, so `allow()` can stay pending for as long: hold no spinner on it either.
 
 <a name="what-each-platform-answers"></a>
 ## What Each Platform Answers
@@ -82,16 +82,17 @@ On iOS and macOS the dialog asks for alerts, badges and sounds.
 | Platform | Source |
 |:---------|:-------|
 | iOS 15.0 or later | `UNUserNotificationCenter`. The settings open at the app's notifications from iOS 16, and at the app's page on iOS 15. |
-| macOS | `UNUserNotificationCenter`. The settings open at the Notifications pane. |
+| macOS | `UNUserNotificationCenter`, which asks with a banner. The settings open at the Notifications pane. |
 | Android 13 or later | The `POST_NOTIFICATIONS` runtime permission. |
 | Android 12L and earlier, or an app that targets 12L or earlier | Whether notifications are on for the app. The app cannot ask here, so the status is `allowed` or `refused`, never `askable`. |
 | Windows, Linux, tvOS | `allowed`: there is nothing to ask. |
 | Web | `allowed`. The browser's own notification permission is **not** read. |
 
-Android does not say when a permission is refused for good, so the plugin remembers that it saw a refusal, in private preferences that count for this installation only. Two cases follow from that:
+Android does not say when a permission is refused for good, so the plugin remembers that it saw a refusal, in private preferences that count for this installation only. Three cases follow from that:
 
 - A person who swipes the first dialog away without choosing counts as having refused. Android would show the dialog again, but the next `allow()` opens the settings.
 - When another package asked and was refused for good, the first `status()` can still say `askable`. The first `allow()` then shows nothing and answers `false`, and the next one opens the settings.
+- After "Reset app preferences" in Android's settings, a status that was `refused` stays so until it has been read as `allowed` once, although Android would ask again. `allow()` still opens the settings, where the person can switch notifications on.
 
 <a name="errors"></a>
 ## Errors
@@ -99,7 +100,7 @@ Android does not say when a permission is refused for good, so the plugin rememb
 | Error | When |
 |:------|:-----|
 | `PlatformException` `no_activity` | Android: `allow()` needs an activity, and there is none, for example in a background isolate. |
-| `PlatformException` `request_failed` | iOS and macOS: the system could not ask. The message is the system's own. |
+| `PlatformException` `request_failed` | iOS and macOS: the request failed and nothing was decided. The message is the system's own. A refusal is not an error: `allow()` answers `false`. |
 | `MissingPluginException` | The native half is not in the build: stop the app and run it again after adding the package. |
 
 They reach the caller, because none of them says whether notifications are on.

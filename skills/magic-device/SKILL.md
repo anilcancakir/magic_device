@@ -70,7 +70,7 @@ import 'package:magic_device/magic_device.dart';
 3. Add no settings button of your own behind a `false`. While the system still asks, a refusal ends the call; refused for good before the call, the next `allow()` opens the app's notification settings and answers when the person is back. That has no time limit, so hold no blocking spinner on it.
 4. Read `blocked()` for "should I show the banner": it is true also when the system was never asked. Read it again when the page shows and when the app resumes, because the person can change it in the settings. `status()` tells `askable` from `refused` when the wording has to differ.
 5. Let a `PlatformException` be an error, not a refusal: `no_activity` on Android (a background isolate), `request_failed` on iOS and macOS.
-6. Below Android 13 there is no dialog, so the status is never `askable`. Windows, Linux, tvOS and the web answer allowed without asking, and a browser's own permission is not read.
+6. Below Android 13 there is no dialog, so the status is never `askable`. On Android 13 or later a first dialog swiped away reads as `refused`, although Android would still ask, so do not word it as "you refused". On macOS the question is a banner that can wait in Notification Center, and `allow()` stays pending with it. Windows, Linux, tvOS and the web answer allowed without asking, and a browser's own permission is not read.
 7. It registers nothing for push. With a push service in the app, opting a device in stays that service's call.
 
 ## Recipes

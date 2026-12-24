@@ -10,5 +10,8 @@ enum NotificationPermissionStatus {
   askable,
 
   /// Off, and the system will not ask again. Only its settings turn it on.
+  ///
+  /// Android does not tell a first dialog swiped away from a refusal, so that
+  /// reads as refused too, although Android would still ask.
   refused,
 }

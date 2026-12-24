@@ -169,6 +169,8 @@ An Android app declares the permission in its own `AndroidManifest.xml`; the pac
 | `blocked()` | Whether the system keeps notifications off, also when it was never asked. |
 | `allow()` | Whether notifications are allowed now. It shows the system's dialog once; refused for good before the call, it opens the app's notification settings and reads the state again when the app is back. |
 
+Two exceptions: on Android a first dialog swiped away also reads as `refused`, although Android would still ask, and on macOS the question is a banner that can wait in Notification Center, so `allow()` can stay pending. Hold no spinner on it.
+
 Windows, Linux, tvOS and the web have nothing to ask here: `blocked()` is false, and a browser's own permission is not read. Below Android 13 there is no dialog, so the status is `allowed` or `refused`. A test sets `NotificationPermission.debugStatusOverride`.
 
 ## For AI coding agents
