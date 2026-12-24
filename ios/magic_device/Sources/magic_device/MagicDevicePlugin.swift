@@ -16,7 +16,7 @@ import UIKit
 /// registration, which can run before the view sits in a window.
 ///
 /// Answers `describe` on `magic_device/info`, the channel `DeviceInfo` reads,
-/// too.
+/// too. `NotificationPermission` answers a channel of its own.
 public final class MagicDevicePlugin: NSObject, FlutterPlugin {
   /// Weak because the engine owns the registrar, and the registrar's channel
   /// owns this plugin.
@@ -53,6 +53,10 @@ public final class MagicDevicePlugin: NSObject, FlutterPlugin {
         binaryMessenger: registrar.messenger()
       )
     )
+    FlutterMethodChannel(
+      name: "magic_device/notification_permission",
+      binaryMessenger: registrar.messenger()
+    ).setMethodCallHandler(NotificationPermission.handle)
     instance.observeActivity()
   }
 
