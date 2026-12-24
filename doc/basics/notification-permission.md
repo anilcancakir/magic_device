@@ -59,7 +59,7 @@ Android 13 and later need the permission in the app's own `android/app/src/main/
 
 The package does not declare it, because a plugin's manifest is merged into every app that depends on it, and an app that only reads `DevicePower` should not carry a notification permission. iOS and macOS need no entry.
 
-Without the line the status is `refused`, `allow()` answers `false` and opens nothing, and `FlutterError.reportError` names the missing line on every read.
+Without the line, on Android 13 or later and in an app that targets it, the status is `refused`, `allow()` answers `false` and opens nothing, and `FlutterError.reportError` names the missing line on every read. On an older Android, or with an older target, the line is not checked: the status says whether notifications are on, and `allow()` can open the settings.
 
 <a name="what-allow-does"></a>
 ## What allow() Does
