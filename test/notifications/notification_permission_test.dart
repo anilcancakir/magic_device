@@ -215,6 +215,40 @@ void main() {
       expect(asked, ['status', 'openSettings', 'status']);
     });
 
+    testWidgets('an app that is inactive already, and stays so, waits no '
+        'longer', (WidgetTester tester) async {
+      leaveApp(tester);
+      addTearDown(() => comeBack(tester));
+      stand(state: 'refused');
+      final List<bool> answers = await callAllow(tester);
+
+      await tester.pump(NotificationPermission.settingsTimeout);
+      await tester.pump();
+
+      expect(answers, [false]);
+    });
+
+    testWidgets('turning active before the settings open is no return', (
+      WidgetTester tester,
+    ) async {
+      leaveApp(tester);
+      stand(state: 'refused');
+      final List<bool> answers = await callAllow(tester);
+
+      comeBack(tester);
+      await tester.pump();
+      expect(answers, isEmpty);
+
+      leaveApp(tester);
+      await tester.pump(NotificationPermission.settingsTimeout * 10);
+      expect(answers, isEmpty);
+
+      system = 'allowed';
+      comeBack(tester);
+      await tester.pump();
+      expect(answers, [true]);
+    });
+
     testWidgets('settings that do not open answer false at once', (
       WidgetTester tester,
     ) async {

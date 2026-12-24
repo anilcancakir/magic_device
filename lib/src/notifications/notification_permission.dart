@@ -13,9 +13,9 @@ import 'package:magic_device/src/notifications/notification_permission_status.da
 /// iOS and macOS plugins register on their own. **An Android app that targets
 /// Android 13 or later declares `android.permission.POST_NOTIFICATIONS` in its
 /// own manifest**: the package does not, so an app that never asks does not
-/// carry the permission. Without the line the status is
-/// [NotificationPermissionStatus.refused], and `FlutterError.reportError` says
-/// what is missing.
+/// carry the permission. Without the line, on Android 13 or later, the status
+/// is [NotificationPermissionStatus.refused], and `FlutterError.reportError`
+/// says what is missing.
 ///
 /// Windows, Linux, tvOS and the web have nothing to ask here: they answer
 /// allowed and never open the channel. A browser's own permission is not read.
@@ -35,8 +35,10 @@ abstract final class NotificationPermission {
   );
 
   /// How long [allow] waits for the settings to take the app's place. Settings
-  /// that open beside the app may never do so, and the state is then read
-  /// without a return to wait for.
+  /// that open beside the app may never do so, and neither does an app that was
+  /// inactive already change state then. [allow] answers with the state at this
+  /// moment, which can be false before the person has switched notifications on:
+  /// read [blocked] again when the page is next shown.
   static const Duration settingsTimeout = Duration(seconds: 2);
 
   /// Fixes the answer of every method in tests, on every platform, without the
@@ -158,6 +160,8 @@ class _SettingsVisit {
 
   final Completer<void> _over = Completer<void>();
 
+  /// Only a change seen during the visit counts. An app that starts it inactive
+  /// may turn active before the settings open, which is no return from them.
   bool _left = false;
 
   Timer? _neverLeft;
