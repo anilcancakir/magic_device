@@ -1,7 +1,7 @@
 ---
 name: magic-device
 description: "Gate background work on mains power and viewer idle, name the device, drive macOS window fullscreen, keep a sensitive screen out of the app switcher, and read or ask for the notification permission, with the magic_device package."
-version: 1.3.0
+version: 1.4.0
 when_to_use: "Use when code imports package:magic_device or needs DevicePower, WindowFullscreen, SecureScreen, DeviceInfo, NotificationPermission, isTelevision, a charging or away check, a television (Android TV or Apple TV) check, a device name for a device list or a hand-off, a macOS fullscreen toggle, a screen hidden from the app switcher or from Android screenshots (FLAG_SECURE), or the system's notification permission (POST_NOTIFICATIONS) without a push service."
 ---
 

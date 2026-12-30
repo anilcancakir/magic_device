@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
+### Changed
+
+- **magic 2 is allowed: the range is `>=1.3.0 <3.0.0`.** Nothing changes for an app that stays on magic 1. An app that moves to magic 2 reads its upgrade guide first. (`pubspec.yaml`)
+
 ### Added
 
 - **`SecureScreen` hides a sensitive screen from the app switcher.** Wrap a screen (`SecureScreen(child: OtpView())`) and, while it is the one showing, Android sets `FLAG_SECURE` on the activity's window (blank in the app switcher, no screenshot or recording) and iOS covers the window with the app's launch screen from the moment the app stops being active until it is active again. iOS cannot block a screenshot or a recording, and an iPad app with several windows is not supported. A page an opaque route covers lets go, a page behind a dialog stays protected, overlapping screens share one protection, and a host that set `FLAG_SECURE` before keeps it. Every other platform only builds the child. The package now ships an iOS plugin (`MagicDevicePlugin`, iOS 15.0 or later, CocoaPods and Swift Package Manager), and an app that does not use the widget behaves as before. (`lib/src/secure/secure_screen.dart`, `ios/`, `android/`, `pubspec.yaml`, `example/`, `README.md`, `llms.txt`, `CLAUDE.md`, `doc/`, `skills/magic-device/SKILL.md`, `.github/workflows/`)
