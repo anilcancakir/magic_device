@@ -34,6 +34,9 @@ The barrel is the only import; everything under `src/` is private. `BatteryState
 | Flutter binding | Outside native macOS and Windows, `DevicePower.start()` attaches a lifecycle observer, so call it from the main isolate once Flutter's binding exists |
 | Android manifest | For `NotificationPermission` only: the app declares `POST_NOTIFICATIONS` itself, as [Android Setup](../basics/notification-permission.md#android-setup) shows |
 
+> [!NOTE]
+> Beside a package that asks for `dbus` 0.8 (`wakelock_plus` 1.8.1 and later does), version solving fails: `battery_plus` 7.1.2 takes `upower` 0.7, which holds `dbus` below 0.8. Until a newer `battery_plus` lifts it, add `upower: ^0.8.0` under `dependency_overrides` in the app, or keep `wakelock_plus: 1.8.0`. `upower` and `dbus` run on Linux only.
+
 <a name="what-you-do-not-need"></a>
 ## What You Do Not Need
 

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Quality
+
+- **The installation page names the `dbus` limit.** `battery_plus` 7.1.2 holds `dbus` below 0.8, so an app that also asks for `wakelock_plus` 1.8.1 or later does not resolve; the page gives the override and the version that do. (`doc/getting-started/installation.md`) (#36)
+
 ## [1.4.0] - 2026-12-30
 
 ### Changed
