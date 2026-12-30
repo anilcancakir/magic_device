@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'magic_device'
-  s.version          = '1.3.0'
+  s.version          = '1.4.0'
   s.summary          = 'Device signals for Flutter: the macOS window fullscreen and device name channels.'
   s.description      = <<-DESC
 Answers the magic_device/window channel for the window that holds the Flutter view,
